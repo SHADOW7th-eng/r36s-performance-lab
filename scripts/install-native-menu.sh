@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright (c) 2026 Shadow (SHADOW7th-eng)
+# Copyright (c) 2026 Shadow (ShadCorvino)
 # Corvino Lab | Maintainer: Shadow | SPDX-License-Identifier: MIT
 # Install native Options > Corvino menu. No changes to ES configuration or boot.
 set -eu
