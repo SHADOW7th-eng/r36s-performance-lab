@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Shadow (SHADOW7th-eng)
+# Copyright (c) 2026 Shadow (ShadCorvino)
 # Corvino Lab | Maintainer: Shadow | SPDX-License-Identifier: MIT
 """Corvino Transfer: verified, local-only ROM transfers for an ArkOS dual-SD lab."""
 import ctypes as C
