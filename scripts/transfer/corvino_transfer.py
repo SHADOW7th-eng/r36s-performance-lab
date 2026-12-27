@@ -72,11 +72,27 @@ def refs(p):
 def safe_name(n):
     return n not in ("", ".", "..") and not any(x in n for x in ("/", "\\", "\x00", ":")) and all(ord(x) >= 32 for x in n)
 
+def has_rom_candidates(folder,kind):
+    """Cheap platform discovery: stop at the first recognized regular file.
+    Full validation is deferred until selection; never used to authorize writes.
+    """
+    folder=Path(folder)
+    if not folder.is_dir() or folder.is_symlink():
+        return False
+    allowed=set(SYSTEMS[kind][1].split())
+    with os.scandir(folder) as entries:
+        return any(not e.name.startswith(".") and safe_name(e.name)
+            and Path(e.name).suffix.lower() in allowed and e.is_file(follow_symlinks=False)
+            for e in entries)
+
 def inventory(folder, kind):
     folder = Path(folder)
     if not folder.is_dir() or folder.is_symlink():
         return []
-    files = {p.name:p for p in folder.iterdir() if normal_file(p) and safe_name(p.name) and not p.name.startswith(".")}
+    # scandir allows filesystems that expose d_type to avoid extra stat calls.
+    with os.scandir(folder) as entries:
+        files={e.name:folder/e.name for e in entries
+               if not e.name.startswith(".") and safe_name(e.name) and e.is_file(follow_symlinks=False)}
     allowed = set(SYSTEMS[kind][1].split())
     parent = {n:n for n in files}
     def root(n):
@@ -390,10 +406,22 @@ def app(screen,joy,roots=(TF2,TF1),validator=validate_mounts,writer=tf1_write,do
     def progress(x):
         screen.show("CORVINO TRANSFER\nNao desligue!\n"+x)
         audit(x)
+    kinds=None
+    cache={}
+    def invalidate(kind):
+        nonlocal kinds
+        cache.pop(kind,None)
+        kinds=None
     while True:
-        kinds=[k for k in SYSTEMS if inventory(a/k,k)]
-        if enable_minetest and (a/"ports"/"minetest"/"bin"/"luanti").is_file() and not (a/"ports"/"Corvino"/"Minetest.original.sh").exists():
-            kinds.append("minetest")
+        if kinds is None:
+            kinds=[]
+            for i,k in enumerate(SYSTEMS,1):
+                screen.show("CORVINO TRANSFER\nAnalisando biblioteca...\n"+src_label+" | "+SYSTEMS[k][0]+
+                            "\n%d/%d plataformas"%(i,len(SYSTEMS)))
+                if has_rom_candidates(a/k,k):
+                    kinds.append(k)
+            if enable_minetest and (a/"ports"/"minetest"/"bin"/"luanti").is_file() and not (a/"ports"/"Corvino"/"Minetest.original.sh").exists():
+                kinds.append("minetest")
         if not kinds: msg("Nenhum jogo elegivel.");return
         p=pick(screen,joy,direction,space(),["Minetest (dados estaticos)" if k=="minetest" else SYSTEMS[k][0] for k in kinds]+[back_label])
         if p is None or p==len(kinds):return
@@ -405,6 +433,7 @@ def app(screen,joy,roots=(TF2,TF1),validator=validate_mounts,writer=tf1_write,do
                 if k=="EXIT":raise UserExit()
                 if k in ("A","B"):break
             if k=="B":continue
+            invalidate(kind)
             try:
                 from minetest_relocation import transfer_assets,commit_relocation,install_real
                 audit("MINETEST_MOVE_CONFIRMED "+space())
@@ -415,7 +444,14 @@ def app(screen,joy,roots=(TF2,TF1),validator=validate_mounts,writer=tf1_write,do
             else:
                 audit("DONE "+space());msg("MINETEST ASSETS OK\n"+space()+"\nTeste um mundo novo sem apagar o antigo.")
             continue
-        games=inventory(a/kind,kind)
+        if kind not in cache:
+            screen.show("CORVINO TRANSFER\nAnalisando biblioteca...\n"+SYSTEMS[kind][0]+
+                        "\nCarregando os jogos desta plataforma")
+            cache[kind]=inventory(a/kind,kind)
+        games=cache[kind]
+        if not games:
+            msg("Nenhum jogo valido nesta pasta.\nDescritores invalidos nao serao selecionados.")
+            continue
         chosen=pick(screen,joy,SYSTEMS[kind][0],space(),
                     [f"{mi(g.size):>9}  {g.name}" for g in games],True)
         if chosen is None:continue
@@ -430,6 +466,7 @@ def app(screen,joy,roots=(TF2,TF1),validator=validate_mounts,writer=tf1_write,do
             if k=="EXIT":raise UserExit()
             if k in ("A","B"):break
         if k=="B":continue
+        invalidate(kind)
         try:
             audit("CONFIRMED %s %s mode=%s games=%s %s"%(direction,kind,"move" if mode else "copy",", ".join(g.name for g in sel),space()))
             n=transfer(a,b,kind,sel,move=bool(mode),writable=writer,validate=validator,reserve=reserve,
