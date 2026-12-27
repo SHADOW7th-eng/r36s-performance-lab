@@ -158,7 +158,8 @@ def copy_verified(src,dst,expected,progress=lambda x:None):
             tmp.unlink()
 
 def transfer(srcroot,dstroot,kind,games,*,move, writable=nullcontext, validate=lambda:None,
-             free_bytes=None,reserve=128*MIB,progress=lambda x:None, sync=lambda:None,audit=lambda x:None):
+             free_bytes=None,reserve=128*MIB,progress=lambda x:None, sync=lambda:None,audit=lambda x:None,
+             source_writable=nullcontext):
     """Copy all selected files before any deletion. Recheck after RO restore."""
     if kind not in SYSTEMS or not games:
         raise ValueError("Selecao invalida")
@@ -214,10 +215,23 @@ def transfer(srcroot,dstroot,kind,games,*,move, writable=nullcontext, validate=l
             raise IOError("Falha na verificacao final: "+a.name)
         audit("DEST_VERIFIED "+b.name+" "+h)
     if move:
+        # A read-only source (TF1) must be freshly mounted RW only after
+        # every destination file has been successfully verified.
+        audit("SOURCE_WRITE_BEGIN")
+        with source_writable():
+            validate()
+            for a,b,h in plan:
+                if not normal_file(a) or not normal_file(b) or digest(a)!=h or digest(b)!=h:
+                    raise IOError("Falha antes de remover origem: "+a.name)
+            for a,b,h in plan:
+                a.unlink()
+                audit("SOURCE_REMOVED "+a.name)
+            sync()
+        validate()
         for a,b,h in plan:
-            a.unlink()
-            audit("SOURCE_REMOVED "+a.name)
-        sync()
+            if a.exists() or not normal_file(b) or digest(b)!=h:
+                raise IOError("Falha na confirmacao da movimentacao: "+a.name)
+        audit("SOURCE_WRITE_END")
     return sum(a_size for a_size in (b.stat().st_size for a,b,h in plan))
 
 TF2=Path("/roms")
@@ -362,9 +376,11 @@ def pick(screen,joy,title,subtitle,rows,multiple=False):
             if i in marked: marked.remove(i)
             else: marked.add(i)
         if multiple and k in ("X","START") and marked: return sorted(marked)
-def app(screen,joy,roots=(TF2,TF1),validator=validate_mounts,writer=tf1_write,do_sync=sync,reserve=128*MIB,audit=lambda x:None,enable_minetest=False):
+def app(screen,joy,roots=(TF2,TF1),validator=validate_mounts,writer=tf1_write,do_sync=sync,reserve=128*MIB,audit=lambda x:None,enable_minetest=False,
+        direction="TF2 > TF1",source_writer=nullcontext,back_label="SAIR"):
     a,b=roots
-    def space(): return f"TF2 livre {mi(shutil.disk_usage(a).free)} | TF1 {mi(shutil.disk_usage(b).free)}"
+    src_label,dst_label=direction.split(" > ")
+    def space(): return f"{src_label} livre {mi(shutil.disk_usage(a).free)} | {dst_label} {mi(shutil.disk_usage(b).free)}"
     def msg(s):
         screen.show("CORVINO TRANSFER\n\n"+s+"\n\nA ou B: voltar | SELECT: sair")
         while True:
@@ -379,7 +395,7 @@ def app(screen,joy,roots=(TF2,TF1),validator=validate_mounts,writer=tf1_write,do
         if enable_minetest and (a/"ports"/"minetest"/"bin"/"luanti").is_file() and not (a/"ports"/"Corvino"/"Minetest.original.sh").exists():
             kinds.append("minetest")
         if not kinds: msg("Nenhum jogo elegivel.");return
-        p=pick(screen,joy,"TF2 > TF1",space(),["Minetest (dados estaticos)" if k=="minetest" else SYSTEMS[k][0] for k in kinds]+["SAIR"])
+        p=pick(screen,joy,direction,space(),["Minetest (dados estaticos)" if k=="minetest" else SYSTEMS[k][0] for k in kinds]+[back_label])
         if p is None or p==len(kinds):return
         kind=kinds[p]
         if kind=="minetest":
@@ -407,7 +423,7 @@ def app(screen,joy,roots=(TF2,TF1),validator=validate_mounts,writer=tf1_write,do
         mode=pick(screen,joy,"Escolher operacao",f"{len(sel)} jogos / {mi(sum(g.size for g in sel))}",
                   ["COPIAR (manter os dois)","MOVER (origem removida apos SHA-256)"])
         if mode is None:continue
-        screen.show("CONFIRMAR\n"+str(len(sel))+" jogos TF2 > TF1\n"+mi(sum(g.size for g in sel))+
+        screen.show("CONFIRMAR\n"+str(len(sel))+" jogos "+direction+"\n"+mi(sum(g.size for g in sel))+
                     "\n"+("MOVER arquivos ROM" if mode else "COPIAR arquivos ROM")+"\nSaves e metadados ficam intactos.\nPode exigir restaurar caminho de saves.\nNao desligue durante a operacao.\n\nA: confirmar   B: cancelar")
         while True:
             k=joy.read()
@@ -415,13 +431,34 @@ def app(screen,joy,roots=(TF2,TF1),validator=validate_mounts,writer=tf1_write,do
             if k in ("A","B"):break
         if k=="B":continue
         try:
-            audit("CONFIRMED %s mode=%s games=%s %s"%(kind,"move" if mode else "copy",", ".join(g.name for g in sel),space()))
+            audit("CONFIRMED %s %s mode=%s games=%s %s"%(direction,kind,"move" if mode else "copy",", ".join(g.name for g in sel),space()))
             n=transfer(a,b,kind,sel,move=bool(mode),writable=writer,validate=validator,reserve=reserve,
-                       progress=progress,sync=do_sync,audit=audit)
+                       progress=progress,sync=do_sync,audit=audit,source_writable=source_writer)
         except Exception as e:
             audit("ERROR "+str(e));msg("INTERROMPIDO\n"+str(e)+"\nVerifique antes de repetir.")
         else:
             audit("DONE "+space());msg("SHA-256 OK\n"+mi(n)+" confirmados.\nReinicie o menu para atualizar a lista.")
+def bidirectional_app(screen,joy,roots=(TF2,TF1),validator=validate_mounts,
+                      tf1_writer=tf1_write,do_sync=sync,reserve=128*MIB,
+                      audit=lambda x:None,enable_minetest=False):
+    """Only TF1 is temporarily writable; reverse copy never remounts it."""
+    tf2,tf1=roots
+    while True:
+        validator()
+        space=f"TF2 livre {mi(shutil.disk_usage(tf2).free)} | TF1 {mi(shutil.disk_usage(tf1).free)}"
+        d=pick(screen,joy,"Direcao da transferencia",space,
+               ["TF2 > TF1","TF1 > TF2","SAIR"])
+        if d is None or d==2:
+            return
+        if d==0:
+            audit("DIRECTION TF2->TF1")
+            app(screen,joy,(tf2,tf1),validator,tf1_writer,do_sync,reserve,audit,
+                enable_minetest=enable_minetest,back_label="VOLTAR")
+        else:
+            audit("DIRECTION TF1->TF2")
+            app(screen,joy,(tf1,tf2),validator,nullcontext,do_sync,reserve,audit,
+                direction="TF1 > TF2",source_writer=tf1_writer,back_label="VOLTAR")
+
 def main():
     if os.geteuid()!=0:raise SystemExit("Requer root no console")
     validate_mounts()
@@ -431,7 +468,7 @@ def main():
     def audit(x):
         with log.open("a",encoding="utf-8") as f:
             f.write(time.strftime("%Y-%m-%d %H:%M:%S")+" "+clean_text(x)+"\n")
-    audit("START TF2->TF1")
+    audit("START BIDIRECTIONAL")
     @contextmanager
     def logged_writer():
         audit("TF1 REMOUNT RW BEGIN")
@@ -454,7 +491,7 @@ def main():
     joy=None
     try:
         joy=Joy()
-        app(screen,joy,writer=logged_writer,audit=audit,enable_minetest=True)
+        bidirectional_app(screen,joy,tf1_writer=logged_writer,audit=audit,enable_minetest=True)
     except UserExit:
         audit("USER_EXIT")
     except Exception as e:
