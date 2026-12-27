@@ -10,6 +10,6 @@ A joystick-driven, local-only transfer manager for the custom ArkOS dual-SD lab.
 
 ## Test suite
 
-Run `python3 -m unittest -v test_transfer.py test_relocation.py test_mount_lifecycle.py` in this directory. 25 tests passed on a synthetic lab, including simulated mount/probe failures and rollback. Joystick menu visibility and the initial error were observed on hardware; simulations do not establish hardware compatibility. See [issue #6](https://github.com/SHADOW7th-eng/r36s-performance-lab/issues/6).
+Run `python3 -m unittest -v test_transfer.py test_relocation.py test_mount_lifecycle.py` in this directory. 25 tests passed on a synthetic lab, including simulated mount/probe failures and rollback. Joystick menu visibility and the initial error were observed on hardware; simulations do not establish hardware compatibility. See [issue #6](https://github.com/ShadCorvino/r36s-performance-lab/issues/6).
 
 No ROMs, game data, firmware binaries, or credentials are included. This source is MIT-licensed; the project is AI-assisted and maintained by Shadow.
