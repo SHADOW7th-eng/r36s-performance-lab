@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Shadow (SHADOW7th-eng)
+# Corvino Lab | Maintainer: Shadow | SPDX-License-Identifier: MIT
 import tempfile
 from pathlib import Path
 import unittest
