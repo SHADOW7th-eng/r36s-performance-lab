@@ -1,0 +1,20 @@
+# Laboratório R36S: desempenho e compatibilidade
+
+Projeto de diagnóstico de Linux embarcado em um R36S clone V20, com foco em estabilidade, medições reais, documentação e correções reversíveis. O console utiliza firmware ArkOS de fábrica, dois cartões microSD (64 GB e 32 GB) e aproximadamente 937 MiB de RAM utilizável segundo o Linux.
+
+## Resultados confirmados
+
+- **Dual-SD permanente:** as bibliotecas dos dois cartões aparecem após reiniciar. O TF2 passou a ser montado com permissões adequadas ao usuário do sistema, e a gravação de saves e o OldBits funcionaram sem reparo manual.
+- **zram persistente:** dispositivo de swap comprimida de 384 MiB, confirmado ativo após reiniciar. O tamanho lógico da swap não equivale a 384 MiB de RAM física extra.
+- **Foco manual:** em uma sessão de Star Wars: Battlefront, interromper somente o frontend EmulationStation aumentou a memória disponível em cerca de 174 MiB. O jogo permaneceu jogável durante 542 segundos, sem OOM kill, e retornou ao menu quando o jogador encerrou a sessão.
+
+## Pendências
+
+1. **Foco automático:** primeira execução de alguns jogos N64 volta ao menu; Battlefront voltou a fechar em um teste posterior. Comparar logs com o foco manual funcional.
+2. **Black:** lentidão forte em uma parte do jogo. Verificar modo foco, RAM, áudio, GPU e temperatura; o port está em acesso antecipado e pode ter limitações próprias.
+3. **Minetest/Luanti:** corrigida falha de descompressão; jogo chegou a abrir, mas o controle e o cursor não responderam corretamente. O novo mapeamento precisa de teste físico.
+4. **N64:** corrigir desempenho, áudio e compatibilidade por jogo nos dois cartões, priorizando Rogue Squadron, Battle for Naboo, Shadows of the Empire e preservando Majora's Mask. Avaliar Vulkan e Mupen64Plus-pirry de forma isolada.
+
+O objetivo não é prometer compatibilidade total. É registrar o que foi medido, preservar as configurações que funcionam e validar cada alteração antes de publicar uma versão estável.
+
+[Registro técnico de incidentes](incidents.md) · [Protocolo de testes](test-protocol.md)

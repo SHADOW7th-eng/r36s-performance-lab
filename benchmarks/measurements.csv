@@ -1,0 +1,5 @@
+date,workload,mode,mem_available_before_kib,mem_available_after_kib,swap_total_kib,duration_seconds,oom_kills,outcome,notes
+2026-12-26,Battlefront,manual_focus,186228,364024,393212,542,0,PASS_SINGLE_RUN,User ended gameplay normally; frontend restored
+2026-12-27,Battlefront,automatic_focus,181884,345568,,,,PARTIAL,Memory liberation measured; later self-close reported in separate test
+2026-12-27,Black,automatic_focus_unconfirmed,,,,,,FAIL_REPORTED,Severe slowdown in gameplay; focus activation not yet verified
+2026-12-27,Majora's Mask,N64_baseline,,,,,,PARTIAL,User reports playable; audio and speed not quantified
