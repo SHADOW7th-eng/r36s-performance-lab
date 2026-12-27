@@ -2,6 +2,10 @@
 
 Projeto de diagnóstico de Linux embarcado em um R36S clone V20, com foco em estabilidade, medições reais, documentação e correções reversíveis. O console utiliza firmware ArkOS de fábrica, dois cartões microSD (64 GB e 32 GB) e aproximadamente 937 MiB de RAM utilizável segundo o Linux.
 
+## Aviso importante
+
+> **SOFTWARE EXPERIMENTAL — USE POR SUA CONTA E RISCO.** Estas ferramentas podem modificar montagens dos cartões e arquivos. Faça backups completos e verificados dos dois cartões e dos saves antes de usar. As variantes de hardware e firmware podem apresentar resultados diferentes. Não interrompa uma transferência. O software é fornecido no estado em que se encontra, sem garantia; autores e colaboradores não assumem responsabilidade por danos, perdas ou falhas na medida permitida pela legislação aplicável. Consulte a [licença MIT](../LICENSE).
+
 ## Resultados confirmados
 
 - **Dual-SD permanente:** as bibliotecas dos dois cartões aparecem após reiniciar. O TF2 passou a ser montado com permissões adequadas ao usuário do sistema, e a gravação de saves e o OldBits funcionaram sem reparo manual.
