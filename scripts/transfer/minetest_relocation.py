@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Shadow (SHADOW7th-eng)
+# Copyright (c) 2026 Shadow (ShadCorvino)
 # Corvino Lab | Maintainer: Shadow | SPDX-License-Identifier: MIT
 """Move only immutable Luanti assets; retain writable worlds and settings."""
 import os
