@@ -10,42 +10,73 @@ from corvino_transfer import digest, normal_file, MIB
 
 ASSETS=("bin","builtin","games","libs.aarch64","fonts","po","license")
 HELPER=r'''#!/bin/bash
-# CORVINO_MINETEST_ASSETS_V1
-set -eu
+# CORVINO_MINETEST_ASSETS_V2
+# Copyright (c) 2026 Shadow (ShadCorvino)
+# Corvino Lab | Maintainer: Shadow | SPDX-License-Identifier: MIT
+set -Eeuo pipefail
 base=/roms/ports/minetest
 data=/mnt/corvino-tf1/corvino-data/minetest
+log=/roms/ports/Corvino/logs/minetest-mount.log
+exec >>"$log" 2>&1
+date
+echo "ACTION: ${1:-}"
+trap 'echo "ERROR: line=$LINENO command=$BASH_COMMAND status=$?"' ERR
 [ "$(findmnt -rn -o SOURCE --mountpoint /roms)" = /dev/mmcblk2p1 ]
 [ "$(findmnt -rn -o SOURCE --mountpoint /mnt/corvino-tf1)" = /dev/mmcblk1p3 ]
 findmnt -rn -o OPTIONS --mountpoint /mnt/corvino-tf1 | grep -Eq '(^|,)ro(,|$)'
 assets=(bin builtin games libs.aarch64 fonts po license)
 owned() {
- [ "$(findmnt -rn -o ROOT --mountpoint "$base/$1")" = "/corvino-data/minetest/$1" ]
+ # Verify the actual bind mount via the kernel device/inode identity.
+ # findmnt ROOT is not a portable column; FSROOT also varies by version.
+ local src_id dst_id
+ mountpoint -q "$base/$1" || return 1
+ src_id="$(stat -Lc '%d:%i' -- "$data/$1")" || return 1
+ dst_id="$(stat -Lc '%d:%i' -- "$base/$1")" || return 1
+ [ -n "$src_id" ] && [ "$src_id" = "$dst_id" ]
+}
+readonly_mount() {
+ findmnt -rn -o OPTIONS --mountpoint "$base/$1" | grep -Eq '(^|,)ro(,|$)'
 }
 case "${1:-}" in
  mount)
   made=()
   rollback() {
-   for d in "${made[@]}"; do umount "$base/$d" || :; done
+   for ((i=${#made[@]}-1;i>=0;i--)); do
+    d="${made[i]}"
+    if owned "$d"; then umount "$base/$d" || echo "ROLLBACK FAILED $d"; fi
+   done
   }
   trap rollback EXIT
   for d in "${assets[@]}"; do
+   echo "CHECK $d"
    [ -d "$data/$d" ] && [ -d "$base/$d" ]
-   if mountpoint -q "$base/$d"; then owned "$d" || exit 1; continue; fi
-   [ -z "$(ls -A "$base/$d")" ] || exit 1
+   if mountpoint -q "$base/$d"; then
+    owned "$d" || { echo "FOREIGN MOUNT $d"; exit 1; }
+    readonly_mount "$d" || { echo "UNSAFE EXISTING MOUNT $d"; exit 1; }
+    continue
+   fi
+   [ -z "$(ls -A "$base/$d")" ] || { echo "NONEMPTY TARGET $d"; exit 1; }
    mount --bind "$data/$d" "$base/$d"
    made+=("$d")
-   mount -o remount,bind,ro "$base/$d"
-   owned "$d"
+   owned "$d" || { echo "IDENTITY CHECK FAILED $d"; exit 1; }
+   if ! readonly_mount "$d"; then mount -o remount,bind,ro "$base/$d"; fi
+   readonly_mount "$d" || { echo "READONLY CHECK FAILED $d"; exit 1; }
+   echo "MOUNT VERIFIED $d"
   done
   trap - EXIT
   ;;
  unmount)
   for d in "${assets[@]}"; do
-   if mountpoint -q "$base/$d"; then owned "$d" || exit 1; umount "$base/$d"; fi
+   if mountpoint -q "$base/$d"; then
+    owned "$d" || { echo "FOREIGN MOUNT $d"; exit 1; }
+    umount "$base/$d"
+    echo "UNMOUNTED $d"
+   fi
   done
   ;;
  *) exit 2 ;;
 esac
+echo "ACTION OK"
 '''
 WRAPPER=r'''#!/bin/bash
 # CORVINO_MINETEST_ASSETS_V1
@@ -93,6 +124,7 @@ def transfer_assets(srcroot,dstroot,writer,validator,sync,progress=lambda x:None
     required=sum(((sz+65535)//65536)*65536 for sz,h in manifest.values())
     free=shutil.disk_usage(dstroot).free if free_bytes is None else free_bytes
     if dest.exists():
+        progress("Copia existente no TF1: verificando para reaproveitar")
         verify_tree(dest,manifest)
         audit("TF1 data already verified; reused")
     else:
@@ -109,7 +141,9 @@ def transfer_assets(srcroot,dstroot,writer,validator,sync,progress=lambda x:None
                     p.parent.mkdir(parents=True,exist_ok=True)
                     shutil.copyfile(base/rel,p)
                     if idx%100==0:progress("Copiados %d/%d arquivos"%(idx,len(manifest)))
+                progress("Copia concluida: verificando dados temporarios")
                 verify_tree(stage,manifest)
+                progress("Sincronizando arquivos no TF1")
                 sync()
                 if dest.exists():raise ValueError("Destino apareceu")
                 stage.rename(dest)
@@ -148,6 +182,7 @@ def commit_relocation(srcroot,manifest,install_runtime,sync,progress=lambda x:No
             (base/name).rename(staging/name)
             moved.append(name)
             (base/name).mkdir()
+        progress("Validando montagem dos dados do Minetest")
         install_runtime(launcher,backup,manifest)
         sync()
     except BaseException:
