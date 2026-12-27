@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Shadow (SHADOW7th-eng)
+# Corvino Lab | Maintainer: Shadow | SPDX-License-Identifier: MIT
 """Move only immutable Luanti assets; retain writable worlds and settings."""
 import os
 from pathlib import Path
