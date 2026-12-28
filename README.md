@@ -2,7 +2,7 @@
 
 > A practical embedded-Linux troubleshooting project for an R36S V20 clone running its factory ArkOS-based firmware.
 >
-> [Leia em português](docs/README.pt-BR.md) · [Incident register](docs/incidents.md) · [Test protocol](docs/test-protocol.md) · [Measurements](benchmarks/measurements.csv)
+> [Leia em português](docs/README.pt-BR.md) · [Incident register](docs/incidents.md) · [Test protocol](docs/test-protocol.md) · [Measurements](benchmarks/measurements.csv) · [December 28 engineering checkpoint](docs/checkpoint-2026-12-28.md)
 
 **Status:** active laboratory, not a ready-to-install firmware. No game files or vendor firmware are distributed here.
 
@@ -35,10 +35,11 @@ Device-specific limits and firmware variations matter. A result on this unit is 
 | Dual-SD library and write permissions | Verified | Both libraries mounted after reboot; save and OldBits access confirmed without a manual repair. |
 | Persistent zram | Verified | /dev/zram0 active after restart; 393,212 KiB SwapTotal. |
 | Manual game focus | Verified on one Battlefront session | Stopping EmulationStation freed about 174 MiB MemAvailable; stable 542-second session; no OOM kills; player exited normally and menu returned. |
-| Automatic focus | Regression under investigation | First launch of some N64 games can return to menu; later Battlefront self-closes. Not certified. |
+| Automatic focus | First-launch regression addressed | N64 and Battlefront launched on first attempt after the update; Battlefront test continued successfully. Broader stability remains unverified. |
 | Black | Open | Severe slowdowns after a specific section; port is also still marked early access upstream. |
-| Minetest/Luanti | Open | Initial extraction failure resolved; input mapping remains unverified. |
-| Nintendo 64 | Open | Per-game performance and audio problems on both cards; Majora's Mask launches and is a useful baseline. |
+| Minetest/Luanti | Deferred | Extraction and UI input partially resolved; gameplay failed and the port was removed at the player's request. |
+| Nintendo 64 | Open | Majora's Mask plays; audio tuning pending. Isolated Pirry preflight blocked by stock RetroArch lacking Vulkan support. |
+| Corvino Manager | Hardware-tested candidate | Bidirectional transfer, copy/move, trash/restore/permanent deletion, save copy and theme/language controls tested; save move and independent log export pending. |
 
 ## Design
 
@@ -54,16 +55,16 @@ flowchart TD
     H --> I[Restart frontend]
 ```
 
-The focus design is intended to free memory without changing the game binary, forcing an overclock, restarting Linux or disabling essential services. The automatic variant is still under test; the manual result should not be generalized.
+The focus design is intended to free memory without changing the game binary, forcing an overclock, restarting Linux or disabling essential services. The launch regression was addressed and tested on selected titles; neither the manual nor automatic results should be generalized.
 
 ## Reproducibility and next steps
 
 1. Preserve the working dual-card mount and save permissions; keep rollback copies.
 2. Record a baseline, identify the exact launcher/core, and change one variable at a time.
 3. Compare available memory, swap use, OOM events, frame pacing, audio and clean exit.
-4. Test the automatic focus path against the previously confirmed manual baseline.
-5. Evaluate the new Mupen64Plus-pirry 1.5.1 core only after checking Vulkan and avoiding replacement of existing working configurations.
-6. Validate Minetest input devices and controller events independently of game rendering.
+4. Validate save migration, independent log export and per-game audio latency.
+5. Evaluate a separate Vulkan-enabled RetroArch only if its compatibility is established; keep the existing working configuration.
+6. Document the tested Corvino Manager candidate, pending cases and reproducible benchmarks.
 
 See the [incident register](docs/incidents.md) for open issues and the [benchmark protocol](docs/test-protocol.md) for what counts as success.
 
