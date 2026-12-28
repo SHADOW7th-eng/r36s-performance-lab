@@ -14,6 +14,14 @@
 
 See [Corvino Manager](scripts/manager/README.md) for the graphical manager, 35 synthetic tests and physical test evidence. This source release is for review and experimentation, **not a universal installer**. The earlier terminal transfer implementation remains available in `scripts/transfer/`.
 
+### Interface preview
+
+![Corvino Manager menu demonstration](docs/images/manager-menu.png)
+
+[View transfer and deletion previews](docs/interface-preview.md) · [DualSD and Focus integration status](docs/dualsd-focus.md)
+
+These are original simulated interface previews from the earlier v0.1 GUI design (December 27), not photographs of the physical console or screenshots of the current release. The final interface and controls have since evolved.
+
 ## Objective
 
 Investigate storage, permissions, memory pressure, launch failures and controller problems on resource-constrained handheld hardware. Preserve the original boot configuration and game saves while improving repeatable performance.

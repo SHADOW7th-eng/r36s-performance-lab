@@ -10,6 +10,14 @@ Projeto de diagnóstico de Linux embarcado em um R36S clone V20, com foco em est
 
 [Corvino Manager](../scripts/manager/README.md): interface gráfica, 35 testes sintéticos aprovados e escopo de validação física. Esta publicação é de código-fonte, não um instalador universal.
 
+### Prévia da interface
+
+![Demonstração do menu Corvino Manager](images/manager-menu.png)
+
+[Ver prévias de transferência e exclusão](interface-preview.md) · [Estado da integração do DualSD e modo foco](dualsd-focus.md)
+
+Imagens da demonstração gráfica v0.1 de 27/12, com operações simuladas. Não são fotografias do console nem capturas da versão atual; a interface e os comandos evoluíram desde então.
+
 ## Resultados confirmados
 
 - **Dual-SD permanente:** as bibliotecas dos dois cartões aparecem após reiniciar. O TF2 passou a ser montado com permissões adequadas ao usuário do sistema, e a gravação de saves e o OldBits funcionaram sem reparo manual.
