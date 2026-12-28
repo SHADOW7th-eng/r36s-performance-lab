@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Shadow (ShadCorvino) | SPDX-License-Identifier: MIT
-"""Reproduce the 35 selected synthetic tests; never target physical cards."""
+"""Reproduce the selected synthetic regression and archive tests; never target physical cards."""
 import os, unittest
 if not hasattr(os,"sync"):
     # Windows synthetic fixtures; Linux uses its actual filesystem sync.
@@ -17,6 +17,6 @@ names=["test_manager_integration.Fixture."+name for name in (
     "test_save_manager_all_actions",
     "test_result_waits_for_input_and_restore_navigation",
 )]
-suite=loader.loadTestsFromNames(names+["test_manager_saves","test_manager_system"])
+suite=loader.loadTestsFromNames(names+["test_manager_saves","test_manager_system","test_manager_archive","test_manager_archive_ui"])
 result=unittest.TextTestRunner(verbosity=2).run(suite)
 raise SystemExit(not result.wasSuccessful())

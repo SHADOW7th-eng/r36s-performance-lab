@@ -153,6 +153,37 @@ WORDS.update({
 'Abra esta pasta do TF2 para encontrar as cópias.':'Open this folder on TF2 to find the copies.',
 })
 NORMAL.update({norm(pt):en for pt,en in WORDS.items()})
+WORDS.update({
+'EXTRAIR ARQUIVOS':'EXTRACT ARCHIVES','Localizar e extrair arquivos compactados':'Find and extract archives',
+'ESCOLHER CARTÃO DE ORIGEM':'CHOOSE SOURCE CARD','ESCOLHER CARTÃO DE DESTINO':'CHOOSE DESTINATION CARD',
+'Arquivos compactados':'Archives','Pasta de origem':'Source folder',
+'Selecione o cartão e navegue por suas pastas.':'Choose a card and browse its folders.',
+'Será criada uma nova pasta; nada será substituído.':'A new folder will be created; nothing is replaced.',
+'Pasta':'Folder','Suportado':'Supported','Descompactador indisponível':'Extractor unavailable',
+'Arquivo dividido':'Multipart archive','Possível arquivo dividido':'Possible multipart archive','Não suportado':'Unsupported',
+'PASTA DE DESTINO':'DESTINATION FOLDER','ARQUIVOS COMPACTADOS':'ARCHIVES','USAR ESTA PASTA':'USE THIS FOLDER',
+'Nenhuma subpasta.':'No subfolders.','Nenhuma pasta ou arquivo compactado encontrado.':'No folders or archives found.',
+'X: usar esta pasta de destino.':'X: use this destination folder.',
+'ZIP/TAR: extração; RAR/7z e partes: confira o suporte.':'ZIP/TAR: extract; RAR/7z and parts: check support.',
+'ARQUIVO INDISPONÍVEL':'ARCHIVE UNAVAILABLE','Não será extraído nem modificado.':'It will not be extracted or modified.',
+'Use um formato suportado ou descompacte no computador.':'Use a supported format or extract on a computer.',
+'CONTEÚDO DO PACOTE':'ARCHIVE CONTENTS','O arquivo original será mantido.':'The original archive will be kept.',
+'CONFIRMAR EXTRAÇÃO?':'CONFIRM EXTRACTION?','Não desligue o console durante a gravação.':'Do not turn off the console while writing.',
+'B: voltar sem extrair.':'B: go back without extracting.',
+'EXTRAÇÃO CONCLUÍDA':'EXTRACTION COMPLETE','Arquivo original preservado':'Original archive preserved',
+'Arquivos extraídos e conferidos.':'Files extracted and checked.',
+'Extraindo arquivos...':'Extracting files...','Verificando conteúdo...':'Checking contents...',
+'Lendo pastas e arquivos...':'Loading folders and archives...','Preparando extração...':'Preparing extraction...',
+'Verificando arquivos extraídos...':'Checking extracted files...',
+'O arquivo extraído excede o limite de tamanho do FAT32.':'An extracted file exceeds the FAT32 file-size limit.',
+'Descompactador indisponível nesta versão.':'The extractor is unavailable in this version.',
+'Arquivos divididos não podem ser extraídos automaticamente.':'Multipart archives cannot be extracted automatically.',
+'Arquivos protegidos por senha não são suportados.':'Password-protected archives are not supported.',
+'O pacote contém caminhos ou nomes inseguros. Nada será extraído.':'The archive contains unsafe paths or names. Nothing will be extracted.',
+'Extração parcial pode existir; consulte o log.':'A partial extraction may exist; check the log.',
+'Nenhum arquivo original foi alterado.':'No original file was changed.',
+})
+NORMAL.update({norm(pt):en for pt,en in WORDS.items()})
 ACTION={'Copiar':'Copy','Mover':'Move','Excluir':'Delete','Restaurar':'Restore'}
 def tr(lang, value):
     if isinstance(value,Raw) or lang!='en':return str(value)
@@ -175,6 +206,8 @@ def tr(lang, value):
         s=s.replace(' jogos',' games').replace(' selecionado(s)',' selected').replace(' arquivo(s)',' file(s)')
         s=re.sub(r'(\d+) selecionado\(s\)',r'\1 selected',s)
         return s
+    if s.startswith('Tamanho final: '):return 'Final size: '+s[len('Tamanho final: '):]
+    if s.startswith('Livre: '):return 'Free: '+s[len('Livre: '):]
     if s.startswith('Espaço necessário: '):return 'Required space: '+s[len('Espaço necessário: '):]
     patterns=[
         (r'^(.*) livres$',r'\1 free'),

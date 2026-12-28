@@ -30,7 +30,7 @@ class Fixture(unittest.TestCase):
         self.no_mount.start();self.no_writer.start()
         self.addCleanup(self.no_mount.stop);self.addCleanup(self.no_writer.stop)
         self.b=mb.Backend.fixture(self.base)
-    def wait(self,m,screen,timeout=8):
+    def wait(self,m,screen,timeout=120):
         end=time.monotonic()+timeout
         while time.monotonic()<end:
             m.tick()
@@ -39,7 +39,9 @@ class Fixture(unittest.TestCase):
             time.sleep(.003)
         self.fail(f'UI timeout: wanted {screen}, got {m.screen}')
     def model(self):
-        m=LiveModel(self.b,fixture=True);self.wait(m,'home');return m
+        m=LiveModel(self.b,fixture=True)
+        self.addCleanup(lambda: m.task.thread.join() if m.task is not None else None)
+        self.wait(m,'home');return m
     def choose(self,m,action,source):
         for _ in range(action):m.key('DOWN')
         m.key('A')

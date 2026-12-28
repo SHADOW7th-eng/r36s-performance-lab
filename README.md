@@ -12,7 +12,7 @@
 
 ## Corvino Manager (source release)
 
-See [Corvino Manager](scripts/manager/README.md) for the graphical manager, 35 synthetic tests and physical test evidence. This source release is for review and experimentation, **not a universal installer**. The earlier terminal transfer implementation remains available in `scripts/transfer/`.
+See [Corvino Manager v0.4 release candidate](scripts/manager/README.md) for the graphical manager and 53 passing synthetic tests. ZIP/TAR extraction is new; RAR/7z/multipart are listed but not extractable. Physical validation of the new feature is pending. See [archive documentation](scripts/manager/ARCHIVES.md) and [patch/rollback](scripts/manager/PATCH.md). This source release is for review and experimentation, **not a universal installer**. The earlier terminal transfer implementation remains available in `scripts/transfer/`.
 
 ### Interface preview
 

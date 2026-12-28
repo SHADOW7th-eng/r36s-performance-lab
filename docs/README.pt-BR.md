@@ -8,7 +8,7 @@ Projeto de diagnóstico de Linux embarcado em um R36S clone V20, com foco em est
 
 ## Código-fonte do Corvino Manager
 
-[Corvino Manager](../scripts/manager/README.md): interface gráfica, 35 testes sintéticos aprovados e escopo de validação física. Esta publicação é de código-fonte, não um instalador universal.
+[Corvino Manager v0.4 candidato](../scripts/manager/README.md): interface gráfica, 53 testes sintéticos aprovados. Extração ZIP/TAR; RAR/7z/multipart identificados, não extraídos. Validação física da nova função pendente. Consulte [arquivos compactados](../scripts/manager/ARCHIVES.md) e [patch e rollback](../scripts/manager/PATCH.md). Esta publicação é de código-fonte, não um instalador universal.
 
 ### Prévia da interface
 

@@ -1,4 +1,4 @@
-# Corvino Manager for R36S / ArkOS4Clone
+# Corvino Manager v0.4 for R36S / ArkOS4Clone
 
 Copyright (c) 2026 Shadow (ShadCorvino) • [MIT license](LICENSE).
 
@@ -11,6 +11,7 @@ A compact, native SDL2 interface to manage game files across two microSD cards. 
 - Gerenciar saves reconhecidos de associação exclusiva: copiar/mover jogo + saves ou somente saves; saves compartilhados, VMU, BIOS, pastas especiais e Ports não são suportados. Estados de save dependem do mesmo emulador/core.
 - Tema ao vivo (Corvino Purple, Cyber Neon, Dark Red, High Contrast); idiomas português/inglês; ordenação por nome, tamanho e data de modificação dos arquivos (não é a última vez jogada).
 - Ferramentas do sistema: diagnóstico somente leitura, visualização de logs em texto e exportação explicitamente confirmada para pasta fixa no TF2. Não modifica modo Foco, drivers ou boot.
+- **Extrair arquivos:** navegue no TF1 ou TF2 por pasta, veja nome, formato, tamanho e suporte; escolha o destino. ZIP e TAR (incluindo .tar.gz/.tgz) são extraídos; RAR/7z e conjuntos multipart são detectados e mostrados, mas a extração é bloqueada quando não há parser seguro. Nenhuma dependência é instalada automaticamente.
 - Inventário sob demanda, barra de progresso real ou indeterminada, prévia, verificações e logs locais. Nenhum temporizador fecha o menu por inatividade.
 
 ### Controles
@@ -36,20 +37,26 @@ O modo real é bloqueado por padrão e exige duas flags explícitas, além das v
 
 Configurações (idioma/tema) são salvas exclusivamente por escolha explícita em `TF2/ports/Corvino/logs/manager-settings.json`. Nenhuma gravação de configuração ocorre ao abrir o menu. Os logs técnicos ficam nesse diretório; exportações confirmadas ficam em `TF2/ports/Corvino/logs/exports/<id>/`. O visor de logs não interpreta nem executa conteúdo.
 
+### Como extrair arquivos (v0.4)
+
+Configurações → Ferramentas do sistema → Extrair arquivos. Selecione o cartão de origem e navegue até o arquivo; A entra em pastas e abre o arquivo. Escolha o cartão/pasta de destino; X continua usando a pasta atual. Confira tamanho, espaço e conteúdos; A avança para revisão, Continuar + A arma a confirmação, e apenas START inicia a escrita.
+
+A extração cria uma nova pasta `<nome>-extracted` no destino escolhido, sem substituir arquivos. A origem permanece intacta. Se uma extração falhar, a pasta parcial marcada `.corvino-incomplete` permanece para inspeção, não se considera concluída. Não ligue jogos nem desconecte o cartão durante o trabalho. ZIP armazenado/deflate, TAR e TAR.GZ/TGZ são suportados pelo Python padrão; arquivos protegidos por senha, links, caminhos inseguros/absolutos, colisões de nomes, formatos não reconhecidos e arquivos acima do limite FAT32 são recusados. RAR, 7z e partes numeradas aparecem com estado de suporte; a versão atual não fornece descompactador para esses formatos e não junta partes automaticamente. Consulte [ARCHIVES.md](ARCHIVES.md).
+
 ### Validação e limitações
 
-**35 testes sintéticos aprovados:** 9 de interface/integração + 13 de saves + 13 de ferramentas do sistema. Esses testes usam arquivos fictícios e pastas temporárias; não tocam cartões físicos. Descrição e comandos em [TESTING.md](TESTING.md).
+**53 testes sintéticos aprovados:** 35 de regressão, 13 do backend de arquivos compactados e 5 da interface de extração. Esses testes usam arquivos fictícios e pastas temporárias; não tocam cartões físicos. Descrição e comandos em [TESTING.md](TESTING.md).
 
-Em um R36S ArkOS4Clone com Corvino DualSD, foram observados testes físicos de copiar, mover, lixeira, restauração e exclusão permanente; houve evidência de cópia de saves e persistência de idioma/tema. **Mover saves e exportar logs não foram validados independentemente no hardware.** Não se declara suporte a todos os modelos de R36S, outros sistemas, formatos ou jogos. Um teste bem-sucedido não é garantia contra falta de energia, remoção abrupta do cartão, falhas de mídia ou biblioteca alterada simultaneamente.
+Em um R36S ArkOS4Clone com Corvino DualSD, foram observados testes físicos de copiar, mover, lixeira, restauração e exclusão permanente; houve evidência de cópia de saves e persistência de idioma/tema. **Mover saves, exportar logs e o novo módulo genérico de extração não foram validados independentemente no hardware.** Não se declara suporte a todos os modelos de R36S, outros sistemas, formatos ou jogos. Um teste bem-sucedido não é garantia contra falta de energia, remoção abrupta do cartão, falhas de mídia ou biblioteca alterada simultaneamente.
 
 O autor não fornece garantia de funcionamento em outros consoles. Faça backups, leia todos os avisos e use por sua conta e risco, nos limites da licença MIT e de direitos legais aplicáveis. O programa não contém nem concede direitos sobre jogos.
 
 ## English
 
 ### Features and controls
-Copy, move, trash, permanently delete and restore supported game groups. Manage recognized game-specific saves (game + saves, or saves only); shared memory cards/VMU, BIOS, special folders and Ports are excluded. Save-state compatibility depends on the emulator/core. Four live themes, English/Portuguese, sorting by name, size or on-disk modification dates (not play history). Read-only diagnostics, inert text log viewer and explicitly confirmed export. No boot, driver or Focus-mode changes.
+Copy, move, trash, permanently delete and restore supported game groups. Manage recognized game-specific saves (game + saves, or saves only); shared memory cards/VMU, BIOS, special folders and Ports are excluded. Save-state compatibility depends on the emulator/core. Four live themes, English/Portuguese, sorting by name, size or on-disk modification dates (not play history). Read-only diagnostics, inert text log viewer and explicitly confirmed export. No boot, driver or Focus-mode changes. **Archive browser:** browse a selected card and folder, see file name, format, compressed size and support status, then choose a destination. ZIP/TAR/TAR.GZ/TGZ use the Python standard library. RAR/7z/multipart sets are detected, but extraction is unavailable in the current build; no dependencies are installed or fetched automatically.
 
-A enters/selects/continues; X quickly continues the marked selection, without bypassing review; B goes back/cancels; START confirms only at the final screen; SELECT exits when safe. Right arrow opens sorting. Trash does not free space. Permanent deletion cannot be undone.
+A enters/selects/continues; X quickly continues the marked selection, without bypassing review; B goes back/cancels; START confirms only at the final screen; SELECT exits when safe. Right arrow opens sorting. Trash does not free space. Permanent deletion cannot be undone. In System Tools → Extract archives, choose source, archive, destination card and folder. X selects the current destination folder; review contents and free space, then final START. A new `<name>-extracted` folder is reserved exclusively; archives are never overwritten or deleted. Partial output has a `.corvino-incomplete` marker. See [ARCHIVES.md](ARCHIVES.md).
 
 ### Safe setup
 Linux, Python 3 and SDL2 are required at runtime; Pillow/DejaVu are build-only. Run `python3 manager_native.py` for the safe simulated preview (legacy demonstration screens). For the integrated synthetic test renderer: `SDL_VIDEODRIVER=dummy python3 render_fixture.py`.
@@ -59,6 +66,6 @@ The real mode is opt-in and guarded by both `--real --allow-writes`. It is inten
 Settings are written only after explicit selection to `TF2/ports/Corvino/logs/manager-settings.json`. Logs remain local; confirmed exports are copied to `TF2/ports/Corvino/logs/exports/<id>/`, preserving originals. No log content is executed. Do not remove a card or power off during critical writes.
 
 ### Verified scope
-35 synthetic tests passed (9 UI/integration, 13 saves, 13 system tools). Physical tests on one R36S/ArkOS4Clone confirmed copy/move/trash/restore/permanent deletion; save-copy evidence and persisted themes/language were observed. **Save moves and log export have not been independently validated on physical hardware.** See [TESTING.md](TESTING.md). Power failures, unstable storage and concurrent changes remain risks.
+53 synthetic tests passed: 35 regression, 13 archive backend, and 5 archive UI. Physical tests on one R36S/ArkOS4Clone confirmed copy/move/trash/restore/permanent deletion; save-copy evidence and persisted themes/language were observed. **Save moves and log export have not been independently validated on physical hardware.** See [TESTING.md](TESTING.md). Power failures, unstable storage and concurrent changes remain risks.
 
 Original raven emblem and project code: MIT. The pre-rendered glyph atlas is derived from DejaVu under its separate license ([assets/FONT-LICENSE.txt](assets/FONT-LICENSE.txt)). No games, BIOS, proprietary assets, third-party executable binaries or raw device logs are distributed.

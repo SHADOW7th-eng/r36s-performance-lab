@@ -9,13 +9,17 @@ The native GUI is intentionally separated from the verified TTY scripts.
 import argparse,os,signal,sys,time,re,stat
 import corvino_manager_gui as cg
 import manager_themes as themes
-from pathlib import Path
+from pathlib import Path,PurePosixPath
 from corvino_manager_gui import SDL,View,Model,W,H,BG,PANEL,PANEL2,BORDER,WHITE,MUTED,PURPLE,LILAC,GOLD,GREEN,RED,DIM
 import manager_backend as mb
 import manager_settings as settings
 from manager_i18n import tr,Raw
 import corvino_transfer as ct
 import corvino_delete as cd
+
+def default_archive_factory(backend):
+    from manager_archive import ArchiveBackend
+    return ArchiveBackend(backend)
 
 def default_system_factory(backend):
     from manager_system import SystemTools
@@ -42,7 +46,7 @@ class LiveModel:
     All inventory, mount validation, copying, hashing and deletion run in a
     single non-daemon Task. A task seals cancellation before writing.
     """
-    def __init__(self,backend=None,fixture=False,backend_factory=None,save_factory=default_save_factory,system_factory=default_system_factory):
+    def __init__(self,backend=None,fixture=False,backend_factory=None,save_factory=default_save_factory,system_factory=default_system_factory,archive_factory=default_archive_factory):
         self.backend=backend;self.fixture=fixture;self.screen='loading';self.cursor=0
         self.source=0;self.kind=None;self.action='copy';self.systems=();self.games=()
         self.marked=set();self.plan=None;self.mode='trash';self.cards=()
@@ -51,6 +55,9 @@ class LiveModel:
         self.detail='';self.failed_critical=False;self.game_cursor=0;self.transactions=()
         self.save_factory=save_factory;self.save_backend=None;self.save_scope=None;self.save_menu_index=0
         self.theme='purple';self.previous_theme='purple';self.sort_mode='name';self.sort_origin=0;self.sort_times={}
+        self.archive_factory=archive_factory;self.archive_backend=None;self.archive_plan=None;self.archive_result=None
+        self.archive_entries=();self.archive_card='TF2';self.archive_dir='';self.archive_role='source';self.archive_origin=0
+        self.archive_selected=None;self.archive_src_card=None;self.archive_source_dir='';self.archive_hidden=None;self.archive_dst_card=None
         self.system_factory=system_factory;self.system_backend=None;self.system_report=None;self.system_logs=();self.system_view=None
         self.log_mode='view';self.log_marked=set();self.log_origin=0;self.log_col=0;self.system_plan=None;self.system_outcome=None
         self.system_cache={};self.game_cache={};self.queued_action=None;self.language='pt';self.previous_language='pt'
@@ -82,6 +89,25 @@ class LiveModel:
     def open_home_action(self,action):
         self.action=action;self.save_scope=None
         self.goto('settings' if action=='settings' else 'saves' if action=='saves' else 'direction')
+    def archives(self):
+        if self.archive_backend is None:self.archive_backend=self.archive_factory(self.backend)
+        return self.archive_backend
+    def forget_archive_plan(self):
+        if self.archive_plan is not None:self.archives().cancel(self.archive_plan);self.archive_plan=None
+    def archive_load(self,card,relative,role,back):
+        def browse(t):return card,relative,role,self.archives().browse(card,relative,t)
+        self.start('archive_browse',browse,'Lendo pastas e arquivos...','archive_browse',back)
+    def archive_parent(self):
+        screen='archive_browse' if self.archive_role=='source' else 'archive_dest_browse'
+        if not self.archive_dir:
+            self.goto('archive_source' if self.archive_role=='source' else 'archive_dest',0 if self.archive_card=='TF1' else 1)
+        else:
+            parent=str(PurePosixPath(self.archive_dir).parent)
+            self.archive_load(self.archive_card,'' if parent=='.' else parent,self.archive_role,screen)
+    def archive_preview(self):
+        entry=self.archive_selected
+        src=self.archive_src_card;dst=self.archive_card;relative=self.archive_dir
+        self.start('archive_preview',lambda t:self.archives().preview(src,entry.relative,dst,relative,t),'Verificando conteúdo...','archive_review','archive_dest_browse')
     def system_tools(self):
         if self.system_backend is None:self.system_backend=self.system_factory(self.backend)
         return self.system_backend
@@ -127,7 +153,7 @@ class LiveModel:
         self.cancel_notice=False;self.goto('busy');self.task=mb.Task(fn)
     def forget_plan(self):
         if self.task is not None:raise RuntimeError('Não cancelar tokens com worker em execução')
-        self.forget_system_plan()
+        self.forget_system_plan();self.forget_archive_plan()
         if self.plan is not None:
             if self.save_scope is not None:self.saves().cancel(self.plan)
             else:self.backend.cancel_plan(self.plan)
@@ -154,7 +180,8 @@ class LiveModel:
         cancelled=self.task.cancel_requested and not was_critical
         self.task=None
         if result.cancelled or cancelled:
-            if self.job=='system_preview' and result.value is not None:self.system_tools().cancel(result.value)
+            if self.job=='archive_preview' and result.value is not None:self.archives().cancel(result.value)
+            elif self.job=='system_preview' and result.value is not None:self.system_tools().cancel(result.value)
             elif self.job=='save_preview' and result.value is not None:self.saves().cancel(result.value)
             elif isinstance(result.value,(mb.TransferPlan,cd.Plan,cd.RestorePlan)):
                 self.backend.cancel_plan(result.value)
@@ -182,6 +209,14 @@ class LiveModel:
         elif self.job=='save_language':self.language=value;self.goto('settings')
         elif self.job=='save_theme':self.theme=value['theme'];self.goto('settings',1)
         elif self.job=='sort_modified':self.sorted_games('modified',value)
+        elif self.job=='archive_browse':
+            self.archive_card,self.archive_dir,self.archive_role,entries=value
+            self.source=0 if self.archive_card=='TF1' else 1
+            self.archive_entries=tuple(e for e in entries if self.archive_role=='source' or e.kind=='directory')
+            self.goto('archive_browse' if self.archive_role=='source' else 'archive_dest_browse')
+        elif self.job=='archive_preview':self.archive_plan=value;self.goto('archive_review')
+        elif self.job=='archive_execute':
+            self.archive_result=value;self.cards=value['capacity'];self.archive_plan=None;self.clear_cache();self.goto('archive_result')
         elif self.job=='system_diag':self.system_report=value;self.goto('system_diag')
         elif self.job=='system_logs':self.system_logs=value;self.log_marked=set();self.goto('system_logs')
         elif self.job=='system_view':self.system_view=value;self.log_col=0;self.goto('system_view',max(0,len(value.lines)-10))
@@ -258,11 +293,54 @@ class LiveModel:
                 elif self.cursor==1:self.goto('theme',settings.THEMES.index(self.theme))
                 else:self.goto('system')
         elif s=='system':
-            self.shift(key,3)
+            self.shift(key,4)
             if key=='B':self.goto('settings',2)
             elif key=='A':
                 if self.cursor==0:self.load_diagnostics()
+                elif self.cursor==3:self.goto('archive_source',1)
                 else:self.log_mode='view' if self.cursor==1 else 'export';self.load_logs()
+        elif s=='archive_source':
+            self.shift(key,2)
+            if key=='B':self.goto('system',3)
+            elif key=='A':self.archive_load(('TF1','TF2')[self.cursor],'','source','archive_source')
+        elif s=='archive_browse':
+            self.shift(key,len(self.archive_entries))
+            if key=='B':self.archive_parent()
+            elif key=='A' and self.archive_entries:
+                e=self.archive_entries[self.cursor]
+                if e.kind=='directory':self.archive_load(self.archive_card,e.relative,'source','archive_browse')
+                else:
+                    self.archive_origin=self.cursor;self.archive_selected=e;self.archive_src_card=self.archive_card;self.archive_source_dir=self.archive_dir
+                    if e.supported:self.goto('archive_dest',0 if self.archive_card=='TF2' else 1)
+                    else:self.goto('archive_info')
+        elif s=='archive_info':
+            if key in ('A','B'):self.goto('archive_browse',self.archive_origin)
+        elif s=='archive_dest':
+            self.shift(key,2)
+            if key=='B':self.archive_load(self.archive_src_card,self.archive_source_dir,'source','archive_dest')
+            elif key=='A':
+                card=('TF1','TF2')[self.cursor];self.archive_dst_card=card
+                self.archive_load(card,'','destination','archive_dest')
+        elif s=='archive_dest_browse':
+            self.shift(key,len(self.archive_entries)+1)
+            if key=='B':self.archive_parent()
+            elif key=='X' or (key=='A' and self.cursor==0):self.archive_preview()
+            elif key=='A':
+                self.archive_load(self.archive_card,self.archive_entries[self.cursor-1].relative,'destination','archive_dest_browse')
+        elif s=='archive_review':
+            self.shift(key,len(self.archive_plan.members))
+            if key=='B':self.forget_archive_plan();self.goto('archive_dest_browse')
+            elif key=='A':self.goto('archive_confirm')
+        elif s=='archive_confirm':
+            self.shift(key,2)
+            if key=='B' or (key=='A' and self.cursor==0):self.goto('archive_review')
+            elif key=='A':self.goto('archive_armed')
+        elif s=='archive_armed':
+            if key=='B':self.goto('archive_confirm')
+            elif key=='START':
+                plan=self.archive_plan;self.start('archive_execute',lambda t:self.archives().execute(plan,plan.token,t),'Preparando extração...','archive_result','archive_dest_browse')
+        elif s=='archive_result':
+            if key in ('A','B'):self.goto('system',3)
         elif s=='system_diag':
             self.shift(key,len(self.system_report.rows))
             if key=='B':self.goto('system',0)
@@ -438,6 +516,12 @@ def friendly_progress(st):
         'Copiando SAVE':'Copiando saves...',
         'Verificando texto':'Verificando logs...',
         'Copiando log':'Copiando logs...',
+        'Extraindo arquivos...':'Extraindo arquivos...',
+        'Verificando conteúdo...':'Verificando conteúdo...',
+        'Lendo arquivos do pacote...':'Verificando conteúdo...',
+        'Lendo pastas e arquivos...':'Lendo pastas e arquivos...',
+        'Preparando extração...':'Preparando extração...',
+        'Verificando arquivos extraídos...':'Verificando arquivos extraídos...',
     }
     detail=st.detail
     generic={
@@ -456,7 +540,7 @@ def friendly_progress(st):
         if detail.startswith(prefix):detail=detail[len(prefix):];break
     # Technical messages remain in audit logs, not on the screen.
     known = {'Lendo cartoes...','Procurando jogos...','Carregando jogos...','Verificando arquivos...',
-             'Verificando seleção...','Preparando operação...','Conferindo jogos da lixeira...','Salvando idioma...','Salvando configurações...','Lendo datas dos arquivos...','Carregando logs...','Lendo diagnóstico...','Lendo log...','Verificando logs...','Copiando logs...'}
+             'Verificando seleção...','Preparando operação...','Conferindo jogos da lixeira...','Salvando idioma...','Salvando configurações...','Lendo datas dos arquivos...','Carregando logs...','Lendo diagnóstico...','Lendo log...','Verificando logs...','Copiando logs...','Extraindo arquivos...','Verificando conteúdo...','Lendo pastas e arquivos...','Preparando extração...','Verificando arquivos extraídos...'}
     phase = mapping.get(phase,phase)
     if phase not in mapping.values() and phase not in known:
         phase = 'Excluindo arquivos...' if 'exclu' in phase.lower() or 'remov' in phase.lower() else 'Verificando arquivos...'
@@ -468,6 +552,11 @@ def friendly_error(raw):
     s=''.join(c for c in unicodedata.normalize('NFD',raw.casefold()) if not unicodedata.combining(c))
     if any(k in s for k in ('rom identica','rom identico','jogo identico','rom ausente','jogo ausente','jogo correspondente','rom no destino')):return 'O mesmo jogo, sem diferenças, deve estar no cartão de destino.'
     if any(k in s for k in ('save ambigu','save nao regular','save compartilhado','associacoes ambiguas')):return 'Não foi possível associar o save com segurança. Ele não será alterado.'
+    if any(k in s for k in ('fat32','4 gib','4gb','4 gb')):return 'O arquivo extraído excede o limite de tamanho do FAT32.'
+    if any(k in s for k in ('descompactador','unsupported_parser','formato nao suportado')):return 'Descompactador indisponível nesta versão.'
+    if any(k in s for k in ('multipart','multivolume','partes divididas')):return 'Arquivos divididos não podem ser extraídos automaticamente.'
+    if any(k in s for k in ('criptograf','encript','encrypted','senha')):return 'Arquivos protegidos por senha não são suportados.'
+    if any(k in s for k in ('traversal','caminho inseguro','caminho absoluto','caminho do arquivo nao permitido','entrada insegura','nome ambiguo','nome de arquivo ambiguo','nome duplicado','nomes repetidos','conflito de nome','nome reservado')):return 'O pacote contém caminhos ou nomes inseguros. Nada será extraído.'
     if 'espaco insuficiente' in s:return 'Não há espaço suficiente no cartão. Libere espaço e tente novamente.'
     if any(k in s for k in ('ja existe','conflito','destino mudou','sobrescrever')):return 'Já existe um arquivo com esse nome no outro cartão. Ele não será substituído.'
     if any(k in s for k in ('mudou','desatualizada','revisao ausente','hash mudou')):return 'Os arquivos mudaram. Volte e selecione os jogos novamente.'
@@ -500,6 +589,12 @@ class LiveView(View):
         elif m.screen=='theme':self.theme_menu(m)
         elif m.screen=='sort':self.sort_menu(m)
         elif m.screen=='system':self.system_menu(m)
+        elif m.screen in ('archive_source','archive_dest'):self.archive_cards(m)
+        elif m.screen in ('archive_browse','archive_dest_browse'):self.archive_browser(m)
+        elif m.screen=='archive_info':self.archive_info(m)
+        elif m.screen=='archive_review':self.archive_review(m)
+        elif m.screen in ('archive_confirm','archive_armed'):self.archive_confirm(m)
+        elif m.screen=='archive_result':self.archive_result_view(m)
         elif m.screen=='system_diag':self.system_diagnostics(m)
         elif m.screen=='system_logs':self.system_log_list(m)
         elif m.screen=='system_view':self.system_log_view(m)
@@ -558,9 +653,76 @@ class LiveView(View):
         self.row(16,343,608,56,'Ferramentas do sistema','Diagnóstico e logs',m.cursor==2)
     def system_menu(self,m):
         self.section('FERRAMENTAS DO SISTEMA','Diagnóstico e logs')
-        rows=(('DIAGNÓSTICO','RAM, ZRAM, temperatura e cartões'),('VER LOGS','Somente leitura'),('EXPORTAR LOGS','Copiar textos para uma pasta no TF2'))
-        for i,(name,sub) in enumerate(rows):self.row(16,213+i*60,608,54,name,sub,m.cursor==i)
+        rows=(('DIAGNÓSTICO','RAM, ZRAM, temperatura e cartões'),('VER LOGS','Somente leitura'),('EXPORTAR LOGS','Copiar textos para uma pasta no TF2'),('EXTRAIR ARQUIVOS','Localizar e extrair arquivos compactados'))
+        for i,(name,sub) in enumerate(rows):self.row(16,211+i*46,608,43,name,sub,m.cursor==i)
         self.text(20,402,'Nenhuma alteração no sistema ou no modo Foco.','small',GREEN,maxw=607)
+    def archive_cards(self,m):
+        source=m.screen=='archive_source'
+        self.section('ESCOLHER CARTÃO DE ORIGEM' if source else 'ESCOLHER CARTÃO DE DESTINO','Arquivos compactados' if source else Raw(m.archive_selected.name))
+        for i,card in enumerate(('TF1','TF2')):
+            sub='Pasta de origem' if source else (mb.human_bytes(m.cards[i].free)+' livres' if i<len(m.cards) else 'Lendo capacidade...')
+            self.row(16,219+i*75,608,63,card,sub,m.cursor==i)
+        self.text(20,390,'Selecione o cartão e navegue por suas pastas.' if source else 'Será criada uma nova pasta; nada será substituído.','small',GREEN,maxw=607)
+    def archive_reason(self,e):
+        if e.kind=='directory':return 'Pasta'
+        return {'supported':'Suportado','unsupported_parser':'Descompactador indisponível','multipart':'Possível arquivo dividido','folder':'Pasta'}.get(e.reason,'Não suportado')
+    def archive_browser(self,m):
+        dest=m.screen=='archive_dest_browse';path=m.archive_card+':/'+m.archive_dir
+        self.section('PASTA DE DESTINO' if dest else 'ARQUIVOS COMPACTADOS',Raw(path))
+        entries=m.archive_entries
+        if dest:
+            self.row(16,211,608,32,'USAR ESTA PASTA',None,m.cursor==0)
+            focus=max(0,m.cursor-1);start=246;count=3
+        else:focus=m.cursor;start=211;count=4
+        for row,i in enumerate(self.visible(focus,entries,count)):
+            e=entries[i];selected=m.cursor==i+(1 if dest else 0)
+            desc='Pasta' if e.kind=='directory' else Raw(str(e.format)+' • '+mb.human_bytes(e.size)+' • '+tr(m.language,self.archive_reason(e)))
+            self.row(16,start+row*44,608,42,Raw(e.name),desc,selected)
+        if not entries:self.text(20,start+35,'Nenhuma subpasta.' if dest else 'Nenhuma pasta ou arquivo compactado encontrado.','small',MUTED,maxw=605)
+        self.text(20,403,'X: usar esta pasta de destino.' if dest else 'ZIP/TAR: extração; RAR/7z e partes: confira o suporte.','small',GREEN,maxw=607)
+    def archive_info(self,m):
+        e=m.archive_selected;self.section('ARQUIVO INDISPONÍVEL',Raw(e.name))
+        self.s.panel(16,213,608,177,PANEL,BORDER)
+        self.text(28,228,Raw(str(e.format)+' • '+mb.human_bytes(e.size)),'bodybold',WHITE)
+        self.text(28,266,self.archive_reason(e),'bodybold',GOLD,maxw=578)
+        self.text(28,304,'Não será extraído nem modificado.','body',GREEN,maxw=580)
+        self.text(28,345,'Use um formato suportado ou descompacte no computador.','small',GREEN,maxw=578)
+    def archive_review(self,m):
+        p=m.archive_plan;self.section('CONTEÚDO DO PACOTE',Raw(m.archive_selected.name))
+        for row,i in enumerate(self.visible(m.cursor,p.members,4)):
+            e=p.members[i];self.row(16,210+row*31,608,29,Raw(e.name),None,m.cursor==i,tag=mb.human_bytes(e.size) if e.kind!='directory' else 'Pasta')
+        self.text(20,342,'Tamanho final: '+mb.human_bytes(p.logical_bytes),'small',GREEN)
+        self.text(20,361,Raw(tr(m.language,'Espaço necessário: ' + mb.human_bytes(p.required_bytes))+' • '+tr(m.language,'Livre: '+mb.human_bytes(p.free))),'small',GREEN,maxw=607)
+        self.text(20,380,Raw(p.dst_card+':/'+('/'.join(x for x in (p.dst_relative,p.output_name) if x))),'small',WHITE,maxw=607)
+        self.text(20,404,'O arquivo original será mantido.','small',GREEN)
+    def archive_confirm(self,m):
+        armed=m.screen=='archive_armed';p=m.archive_plan
+        self.section('ÚLTIMA CONFIRMAÇÃO' if armed else 'CONFIRMAR EXTRAÇÃO?',mb.human_bytes(p.logical_bytes))
+        self.s.panel(16,213,608,160,PANEL,BORDER)
+        self.text(28,225,Raw(p.src_card+' → '+p.dst_card),'bodybold',WHITE)
+        self.text(28,252,Raw('/'.join(x for x in (p.dst_relative,p.output_name) if x)),'small',GREEN,maxw=578)
+        self.text(28,282,'Será criada uma nova pasta; nada será substituído.','small',GREEN,maxw=578)
+        self.text(28,306,'O arquivo original será mantido.','small',GREEN,maxw=578)
+        self.text(28,330,'Não desligue o console durante a gravação.','small',GOLD,maxw=578)
+        if armed:
+            self.text(320,382,'START PARA CONFIRMAR','heading',GOLD,align='center')
+            self.text(320,410,'B: voltar sem extrair.','small',MUTED,align='center')
+        else:
+            for i,label in enumerate(('VOLTAR','CONTINUAR')):
+                x=16+i*308;self.s.panel(x,382,300,40,PANEL2 if m.cursor==i else PANEL,PURPLE if m.cursor==i else BORDER)
+                self.text(x+150,389,label,'bodybold',WHITE,align='center')
+    def archive_result_view(self,m):
+        p=m.archive_result;self.section('EXTRAÇÃO CONCLUÍDA','Arquivo original preservado')
+        self.s.panel(16,213,608,197,PANEL,GREEN)
+        self.text(28,229,f'{p["files"]} arquivo(s) • {mb.human_bytes(p["bytes"])}','bodybold',GREEN)
+        path=str(p['path']);lines=[]
+        while path:
+            i=1
+            while i<len(path) and self.s.measure(path[:i+1],'small')<=578:i+=1
+            lines.append(path[:i]);path=path[i:]
+        for i,line in enumerate(lines[:3]):self.text(28,258+i*17,Raw(line),'small',WHITE,maxw=578)
+        self.text(28,315,'Arquivos extraídos e conferidos.','body',GREEN)
+        self.text(28,345,Raw(Path(p['log']).name),'small',MUTED,maxw=578)
     def system_diagnostics(self,m):
         self.section('DIAGNÓSTICO','Estado observado agora')
         for row,i in enumerate(self.visible(m.cursor,m.system_report.rows,5)):
@@ -783,7 +945,7 @@ class LiveView(View):
                 else:line=cand
             if line:lines.append(line)
             for i,line in enumerate(lines[:4]):self.text(28,230+i*25,Raw(line),'body',RED,maxw=575)
-            self.text(28,354,'Confira os jogos antes de tentar novamente.' if m.failed_critical else 'Nenhum jogo foi alterado nesta tentativa.','small',GOLD,maxw=575)
+            self.text(28,354,('Extração parcial pode existir; consulte o log.' if m.failed_critical else 'Nenhum arquivo original foi alterado.') if m.job.startswith('archive_') else ('Confira os jogos antes de tentar novamente.' if m.failed_critical else 'Nenhum jogo foi alterado nesta tentativa.'),'small',GOLD,maxw=575)
         else:
             r=m.outcome;self.text(320,230,'OK','title',GREEN,align='center')
             self.text(320,278,f'{r["files"]} arquivo(s) • {mb.human_bytes(r["bytes"])}','heading',WHITE,align='center',maxw=578)
@@ -800,6 +962,15 @@ class LiveView(View):
                   'theme':[('A','Aplicar'),('B','Voltar'),('SELECT','Sair')],
                   'sort':[('A','Ordenar'),('B','Voltar'),('SELECT','Sair')],
                   'system':[('A','Abrir'),('B','Voltar'),('SELECT','Sair')],
+                  'archive_source':[('A','Escolher'),('B','Voltar'),('SELECT','Sair')],
+                  'archive_dest':[('A','Escolher'),('B','Voltar'),('SELECT','Sair')],
+                  'archive_browse':[('A','Abrir'),('B','Voltar'),('SELECT','Sair')],
+                  'archive_dest_browse':[('A','Abrir'),('X','Continuar'),('B','Voltar'),('SELECT','Sair')],
+                  'archive_info':[('A','Voltar'),('B','Voltar'),('SELECT','Sair')],
+                  'archive_review':[('A','Continuar'),('B','Cancelar'),('SELECT','Sair')],
+                  'archive_confirm':[('A','Continuar'),('B','Voltar'),('SELECT','Sair')],
+                  'archive_armed':[('START','Confirmar'),('B','Voltar'),('SELECT','Sair')],
+                  'archive_result':[('A','Menu'),('B','Voltar'),('SELECT','Sair')],
                   'system_diag':[('A','Atualizar'),('↑↓','Navegar'),('B','Voltar'),('SELECT','Sair')],
                   'system_logs':([('A','Selecionar'),('X','Continuar'),('B','Voltar'),('SELECT','Sair')] if m.log_mode=='export' else [('A','Abrir'),('B','Voltar'),('SELECT','Sair')]),
                   'system_view':[('↑↓←→','Navegar'),('B','Voltar'),('SELECT','Sair')],
@@ -826,7 +997,7 @@ class LiveView(View):
             self.text(x+ww//2,446,key,'small',GOLD,align='center')
             x+=ww+5;self.text(x,446,label,'small',MUTED);x+=self.s.measure(label,'small')+15
         if m.critical:self.text(18,446,'Não desligue o console até terminar.','small',GOLD)
-        else:self.text(623,446,'v0.3','small',DIM,align='right')
+        else:self.text(623,446,'v0.4','small',DIM,align='right')
 
 def run_demo(fullscreen):
     sdl=SDL(fullscreen=fullscreen);m=Model();v=View(sdl);start=time.monotonic()
