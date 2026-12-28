@@ -10,6 +10,10 @@
 
 > **EXPERIMENTAL SOFTWARE — USE AT YOUR OWN RISK.** These tools can change storage mounts and files. Make and verify complete backups of both cards and saves before use. Device and firmware variants may behave differently. Do not interrupt a transfer. The software is provided as-is, without warranty; the authors and contributors disclaim liability to the extent permitted by applicable law. See the [MIT License](LICENSE).
 
+## Corvino Manager (source release)
+
+See [Corvino Manager](scripts/manager/README.md) for the graphical manager, 35 synthetic tests and physical test evidence. This source release is for review and experimentation, **not a universal installer**. The earlier terminal transfer implementation remains available in `scripts/transfer/`.
+
 ## Objective
 
 Investigate storage, permissions, memory pressure, launch failures and controller problems on resource-constrained handheld hardware. Preserve the original boot configuration and game saves while improving repeatable performance.

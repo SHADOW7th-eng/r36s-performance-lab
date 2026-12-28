@@ -1,6 +1,6 @@
 # Incident register
 
-Status as of 2026-12-27. Results are scoped to this device. This first revision summarizes prior experiments; original scripts and sanitized evidence will be reviewed before inclusion.
+Status as of 2026-12-28. Results are scoped to this device. This first revision summarizes prior experiments; original scripts and sanitized evidence will be reviewed before inclusion.
 
 | ID | Symptom | Diagnosis / intervention | Result | State |
 |---|---|---|---|---|
@@ -11,12 +11,17 @@ Status as of 2026-12-27. Results are scoped to this device. This first revision 
 | R36-005 | Some transferred launcher scripts were empty after eject | Replace exact target, verify size and SHA-256 after physical reconnect; avoid trusting success dialogs alone. | Subsequent selected scripts verified; transport issue not resolved globally. | Mitigation |
 | R36-006 | Low memory; N64 sluggish | Added persistent 384 MiB zram with lzo-rle. | Active after reboot; no claim of universal speed improvement. | Closed |
 | R36-007 | Battlefront slows drastically / exits | Baseline OOM kill; frontend occupied substantial memory; manual independent systemd service stops frontend during game and restores it at exit. | 542-second stable manual-focus session, no OOM kill, normal exit. | Verified manual |
-| R36-008 | Automatic focus inconsistent | Four launcher wrappers added with backups; timing issue suspected when frontend briefly returns. | Later Battlefront self-close and N64 first launch failure reported. Exact failure not yet reproduced with preserved logs. | Open |
+| R36-008 | Automatic focus inconsistent | Four launcher wrappers added; wait/return regression addressed with updated launch handling. | N64 and Battlefront open first attempt after update; player confirmed Battlefront continued successfully in the tested session. | Mitigated; broader verification pending |
 | R36-009 | Black slow after certain gameplay section | Port marked early access upstream; capture launcher execution, memory pressure, clocks and temperature before choosing a fix. | Unresolved. | Open |
 | R36-010 | Minetest extraction fails | Switched to available native decompression path. | Game extracted and opened. | Closed |
-| R36-011 | Minetest input/cursor nonfunctional | Investigate SDL joystick mapping and virtual keyboard/mouse startup order. | Latest mapper needs device test; don't call fixed yet. | Open |
+| R36-011 | Minetest input/cursor nonfunctional | Investigated SDL joystick mapping, storage and startup order. | Partial UI input success; gameplay did not stabilize. Removed at player's request. | Deferred |
 | R36-012 | N64 audio and performance defects | Compare per-game emulator/core, PAL/NTSC, renderer, timing and audio under controlled conditions. | Majora's Mask boots and plays; prioritize Star Wars trilogy and verify Vulkan for pirry candidate. | Open |
 | R36-013 | Themes froze the menu | Removed two problematic themes, preserved compatible alternatives. | Cyber2077 was selected by the player; minimal theme available for testing. | Mitigated |
+
+| R36-014 | Isolated Pirry test did not create launchers | Corrected TF2 path; early log confirmed ARM64 RetroArch lacks Vulkan driver support. | Preflight aborted safely; current emulator unchanged. | Blocked by installed build |
+| R36-015 | Dark Souls beta stalls/ends | Focus active; requested 20 FPS cap was read by launcher but game reported 25. | Kernel OOM killed game after 127 s. Removed at player's request; saves backed up. | Deferred |
+| R36-016 | Outbreak local installation | Assembled disk file 4,330,833,920 B exceeds FAT32 maximum file size. Original distribution files copied for Hub test. | Recognition and compatibility remain unverified. | Open |
+| R36-017 | Managing ROM storage required a PC | Built a bidirectional graphical manager with verified copies, trash and save operations. | Core file operations validated physically; one save copy verified; log export and save move need further hardware testing. | Hardware-tested candidate |
 
 ## Safety constraints
 

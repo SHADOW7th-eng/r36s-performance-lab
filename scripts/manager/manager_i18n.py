@@ -1,0 +1,201 @@
+# Copyright (c) 2026 Shadow (ShadCorvino)
+# Corvino Lab | Maintainer: Shadow | SPDX-License-Identifier: MIT
+"""Portuguese/English UI-only translations; technical audit messages unchanged."""
+import re, unicodedata
+class Raw(str):
+    """A title, filename, system name or log name must never be translated."""
+WORDS={
+'GERENCIAR JOGOS':'MANAGE GAMES','Selecione uma operação':'Choose an action',
+'COPIAR':'COPY','MOVER':'MOVE','EXCLUIR':'DELETE','RESTAURAR':'RESTORE',
+'Duplicar jogos entre cartões':'Copy games between cards','Transferir e liberar espaço':'Move games and free space',
+'Lixeira ou exclusão permanente':'Trash or permanent deletion','Recuperar jogos da lixeira':'Recover games from trash',
+'Saves protegidos':'Saves protected','Escolha o que deseja alterar':'Choose a setting',
+'Selecione o idioma':'Choose your language','Selecionado':'Selected',
+'TESTE ISOLADO':'ISOLATED TEST','MODO REAL':'REAL MODE','EM OPERAÇÃO':'WORKING',
+'SOMENTE LEITURA':'READ ONLY','GRAVÁVEL':'WRITABLE','Lendo capacidade...':'Reading free space...',
+'ESCOLHER DIREÇÃO':'CHOOSE DIRECTION','ESCOLHER CARTÃO':'CHOOSE CARD',
+'Origem dos jogos':'Card containing games','Origem da lixeira':'Card containing trash',
+'Você poderá conferir os jogos antes de confirmar.':'You can check the games before confirming.',
+'BIBLIOTECAS':'LIBRARIES','Nenhuma biblioteca reconhecida neste cartão.':'No supported library found on this card.',
+'CONTINUAR':'CONTINUE','Selecione pelo menos um jogo':'Select at least one game',
+'Nenhum jogo disponível para esta ação.':'No games available for this action.',
+'MODO DE EXCLUSÃO':'DELETE MODE','LIXEIRA':'TRASH','PERMANENTE':'PERMANENT','CANCELAR':'CANCEL',
+'Recuperável; NÃO libera espaço':'Recoverable; does NOT free space','Libera espaço; NÃO pode desfazer':'Frees space; CANNOT be undone',
+'Voltar à seleção':'Back to selection','Nenhuma transação recuperável encontrada.':'No recoverable games found.',
+'A restauração não sobrescreve arquivos.':'Existing files will not be replaced.',
+'ARQUIVOS ESCOLHIDOS':'SELECTED FILES','Lixeira: não libera espaço.':'Trash: does not free space.',
+'Restaurar arquivos sem sobrescrever.':'Restore without replacing files.',
+'Saves ficam no cartão de origem.':'Saves stay on the original card.',
+'Saves e configurações ficam no cartão.':'Saves and settings stay on the card.',
+'ÚLTIMA CONFIRMAÇÃO':'FINAL CONFIRMATION','CONFIRMAR OPERAÇÃO?':'CONFIRM ACTION?',
+'PERMANENTE: sem desfazer!':'PERMANENT: cannot be undone!',
+'Lixeira recuperável: não libera espaço.':'Recoverable trash; no space freed.',
+'Os originais só serão removidos quando a cópia estiver correta.':'Originals are removed only after the copy is checked.',
+'Os originais ficam no cartão de origem.':'Originals stay on the source card.',
+'Arquivos existentes não serão substituídos.':'Existing files will not be replaced.',
+'Confira os arquivos antes de continuar.':'Check the files before continuing.',
+'START PARA CONFIRMAR':'PRESS START TO CONFIRM','B: voltar sem alterar os jogos.':'B: go back without changing games.',
+'VOLTAR':'BACK','CANCELANDO...':'CANCELING...','Não desligue o console':'Do not turn off the console',
+'Aguarde um momento':'Please wait','Aguarde um momento.':'Please wait.',
+'Aguarde, ainda estamos trabalhando...':'Still working, please wait...',
+'Não desligue o console até terminar.':'Do not turn off the console until finished.',
+'Cancelando, aguarde um momento.':'Canceling, please wait.','B: cancelar enquanto for possível.':'B: cancel while possible.',
+'INTERROMPIDO':'STOPPED','OPERAÇÃO CONCLUÍDA':'ACTION COMPLETE','Veja o que aconteceu.':'See what happened.',
+'Confira o espaço livre nos cartões.':'Check the free space on your cards.',
+'Confira os jogos antes de tentar novamente.':'Check the games before trying again.',
+'Nenhum jogo foi alterado nesta tentativa.':'No games were changed in this attempt.',
+'Arquivos conferidos com sucesso.':'Files checked successfully.','Arquivos na lixeira; espaço não liberado.':'Files are in trash; no space freed.',
+'Atualize a biblioteca após voltar.':'Refresh your game library after returning.',
+'Abrir':'Open','Navegar':'Navigate','Sair':'Exit','Voltar':'Back','Escolher':'Choose',
+'Selecionar/avançar':'Select/continue','Revisar':'Review','Arquivos':'Files','Continuar':'Continue','Cancelar':'Cancel',
+'Confirmar':'Confirm','Menu':'Menu','Selecionar':'Select','Marcar':'Select',
+'Lendo cartões...':'Reading cards...','Procurando jogos...':'Finding games...','Carregando jogos...':'Loading games...',
+'Verificando arquivos...':'Checking files...','Conferindo arquivos copiados...':'Checking copied files...',
+'Copiando arquivos...':'Copying files...','Salvando alterações...':'Saving changes...',
+'Finalizando operação...':'Finishing up...','Preparando cartão...':'Preparing card...',
+'Preparando movimentação...':'Preparing move...','Removendo arquivos antigos...':'Removing old files...',
+'Conferindo arquivos originais...':'Checking original files...',
+'Conferindo arquivos do jogo...':'Checking game files...','Preparando exclusão...':'Preparing deletion...',
+'Carregando lixeira...':'Loading trash...','Verificando arquivos da lixeira...':'Checking trash files...',
+'Restaurando arquivos...':'Restoring files...','Verificando seleção...':'Checking selection...',
+'Conferindo seleção...':'Checking selection...','Organizando arquivos...':'Organizing files...',
+'Excluindo arquivos...':'Deleting files...','Preparando operação...':'Preparing action...',
+'Salvando idioma...':'Saving language...','Conferindo jogos da lixeira...':'Checking games in trash...',
+'Processando...':'Working...','A cópia dos jogos foi conferida.':'The game copy has been checked.',
+'Arquivo conferido.':'File checked.','Cartão pronto.':'Card ready.',
+'Conferindo os arquivos selecionados.':'Checking selected files.',
+'Buscando jogos que podem voltar.':'Looking for recoverable games.',
+'Conferindo os jogos selecionados.':'Checking selected games.',
+'Não desligue':'Do not turn off',
+'Não há espaço suficiente no cartão. Libere espaço e tente novamente.':'The card does not have enough free space. Free some space and try again.',
+'Já existe um arquivo com esse nome no outro cartão. Ele não será substituído.':'A file with this name already exists on the other card. It will not be replaced.',
+'Os arquivos mudaram. Volte e selecione os jogos novamente.':'Files have changed. Go back and select the games again.',
+'Não foi possível acessar o cartão. Confira se ele está conectado corretamente.':'Could not access the card. Check that it is connected correctly.',
+'Este jogo tem arquivos que precisam ficar juntos ou protegidos. A ação foi interrompida.':'This game has files that must stay together or protected. The action was stopped.',
+'Não foi possível acessar os arquivos. Confira o cartão e tente novamente.':'Could not access the files. Check your card and try again.',
+'Não foi possível completar esta operação. Confira os jogos e o cartão.':'Could not complete this action. Check your games and card.',
+'Não foi possível salvar o idioma. Confira o cartão.':'Could not save the language. Check your card.',
+}
+def norm(s):return ''.join(c for c in unicodedata.normalize('NFD',s) if not unicodedata.combining(c)).casefold()
+NORMAL={norm(pt):en for pt,en in WORDS.items()}
+WORDS.update({
+'GERENCIAR SAVES':'MANAGE SAVES','Progresso dos jogos':'Game progress',
+'Escolha o que quer transferir':'Choose what to transfer',
+'COPIAR JOGO + SAVES':'COPY GAME + SAVES','MOVER JOGO + SAVES':'MOVE GAME + SAVES',
+'COPIAR SOMENTE SAVES':'COPY SAVES ONLY','MOVER SOMENTE SAVES':'MOVE SAVES ONLY',
+'Somente saves exclusivos e reconhecidos.':'Only recognized, game-specific saves.',
+'Saves com nome exato; pastas especiais não incluídas.':'Exact-name saves only; special folders are excluded.',
+'Save states precisam do mesmo emulador/core.':'Save states require the same emulator/core.',
+'Saves compartilhados (ex.: VMU) ficam onde estão.':'Shared saves (e.g. VMU) stay where they are.',
+'Somente saves: o mesmo jogo deve existir no destino.':'Saves only: the same game must exist on the destination card.',
+'Nenhum jogo com save exclusivo encontrado.':'No game with a recognized exclusive save found.',
+'O tamanho dos saves aparece na próxima tela.':'Save sizes appear on the next screen.',
+'Save':'Save','Jogo':'Game','Já existe igual':'Identical file',
+'O jogo fica onde está; somente os saves serão transferidos.':'The game stays; only saves are transferred.',
+'O jogo e seus saves exclusivos serão transferidos.':'The game and its exclusive saves will be transferred.',
+'Arquivos diferentes no destino não serão substituídos.':'Different files on the destination card will not be replaced.',
+'Somente saves exclusivos.':'Game-specific saves only.',
+'Jogo + saves exclusivos.':'Game + game-specific saves.',
+'Originais serão removidos após conferir o destino.':'Originals are removed after checking the destination.',
+'Os originais serão mantidos no cartão de origem.':'Originals stay on the source card.',
+'O jogo não será movido.':'The game will not be moved.',
+'Saves compartilhados não serão alterados.':'Shared saves will not be modified.',
+'Saves transferidos e conferidos.':'Saves transferred and checked.',
+'Jogo e saves transferidos e conferidos.':'Game and saves transferred and checked.',
+'Verificando o jogo...':'Checking the game...',
+'Verificando saves...':'Checking saves...',
+'Copiando o jogo...':'Copying the game...',
+'Copiando saves...':'Copying saves...',
+'O mesmo jogo, sem diferenças, deve estar no cartão de destino.':'The identical game must exist on the destination card.',
+'Não foi possível associar o save com segurança. Ele não será alterado.':'Could not safely match the save. It will not be modified.',
+})
+WORDS.update({
+'ESCOLHER TEMA':'CHOOSE THEME','A: aplicar e salvar':'A: apply and save',
+'Ativo':'Active','Aplicar':'Apply','Ordenar':'Sort','ORDENAR JOGOS':'SORT GAMES',
+'As seleções serão mantidas':'Your selections are kept',
+'NOME':'NAME','De A a Z':'A to Z','TAMANHO':'SIZE','Maiores primeiro':'Largest first',
+'DATA DO ARQUIVO':'FILE DATE','Mais recentemente modificados':'Most recently modified files',
+'Data do arquivo não indica a última vez jogada.':'A file date is not the date last played.',
+'Datas desconhecidas ficam no final. Não é histórico de jogo.':'Unknown dates are last. This is not play history.',
+'Ordenação':'Sorting','Ordem: nome':'Sorted by name','Ordem: maior tamanho':'Sorted by size',
+'Ordem: data do arquivo':'Sorted by file date','Salvando configurações...':'Saving settings...',
+'Lendo datas dos arquivos...':'Reading file dates...',
+'Não foi possível salvar as configurações. Confira o cartão.':'Could not save settings. Check your card.',
+'Tamanho e data referem-se aos arquivos do jogo.':'Size and date refer to the game files.',
+'A ordem muda, mas os jogos selecionados permanecem.':'Sorting keeps your game selection.',
+})
+WORDS.update({
+'Ferramentas do sistema':'System tools','Diagnóstico e logs':'Diagnostics and logs',
+'FERRAMENTAS DO SISTEMA':'SYSTEM TOOLS','DIAGNÓSTICO':'DIAGNOSTICS','VER LOGS':'VIEW LOGS',
+'EXPORTAR LOGS':'EXPORT LOGS','RAM, ZRAM, temperatura e cartões':'RAM, ZRAM, temperature and cards',
+'Somente leitura':'Read only','Copiar textos para uma pasta no TF2':'Copy text files to a folder on TF2',
+'Nenhuma alteração no sistema ou no modo Foco.':'No changes to the system or Focus mode.',
+'Estado observado agora':'Current observations','RAM total':'Total RAM','RAM disponivel':'Available RAM',
+'Swap total':'Total swap','Swap livre':'Free swap','ZRAM capacidade':'ZRAM capacity','Inativo':'Inactive',
+'Indisponivel':'Unavailable','OOM desde boot':'OOM events since boot','Temperatura':'Temperature',
+'TF1 livre':'TF1 free','TF2 livre':'TF2 free','TF1 montagem':'TF1 mount','TF2 montagem':'TF2 mount',
+'Modo Foco':'Focus mode','Foco nao confirmado':'Focus not confirmed','Fixture (sem montagem real)':'Fixture (no real mount)',
+'Instalado V2 (estado atual nao confirmado)':'V2 installed (current state not confirmed)',
+'Instalado V1 (estado atual nao confirmado)':'V1 installed (current state not confirmed)',
+'Marcador presente; wrappers nao conferem':'Marker found; wrappers do not match',
+'A atualiza; os dados podem mudar com o tempo.':'A refreshes; values may change over time.',
+'Atualizar':'Refresh','Carregando logs...':'Loading logs...','Lendo diagnóstico...':'Reading diagnostics...',
+'Lendo log...':'Reading log...','Verificando logs...':'Checking logs...','Copiando logs...':'Copying logs...',
+'Nenhum log de texto encontrado.':'No text logs found.','Exportar mantém os logs originais.':'Export keeps the original logs.',
+'O conteúdo é apenas texto; nada será executado.':'Text only; nothing is executed.',
+'LOG DE TEXTO':'TEXT LOG','Trecho final do log':'Last section of log','Linhas':'Lines',
+'LOGS ESCOLHIDOS':'SELECTED LOGS','Destino: TF2/ports/Corvino/logs/exports/':'Destination: TF2/ports/Corvino/logs/exports/',
+'Os originais serão mantidos; somente texto será copiado.':'Originals stay; only text is copied.',
+'CONFIRMAR EXPORTAÇÃO?':'CONFIRM EXPORT?','Os logs originais serão mantidos.':'Original logs are kept.',
+'Uma nova pasta será criada para esta exportação.':'A new folder will be created for this export.',
+'B: voltar sem exportar.':'B: go back without exporting.',
+'EXPORTAÇÃO CONCLUÍDA':'EXPORT COMPLETE','Logs originais preservados':'Original logs preserved',
+'Abra esta pasta do TF2 para encontrar as cópias.':'Open this folder on TF2 to find the copies.',
+})
+NORMAL.update({norm(pt):en for pt,en in WORDS.items()})
+ACTION={'Copiar':'Copy','Mover':'Move','Excluir':'Delete','Restaurar':'Restore'}
+def tr(lang, value):
+    if isinstance(value,Raw) or lang!='en':return str(value)
+    s=str(value)
+    if s in WORDS:return WORDS[s]
+    suffix='; ultimo log STOP (ES ativo)'
+    if s.endswith(suffix):return tr(lang,s[:-len(suffix)])+'; last log STOP (ES active)'
+    if norm(s) in NORMAL:
+        en=NORMAL[norm(s)];return en.upper() if s.isupper() else en
+    # Progress titles are displayed in uppercase on the native screen.
+    if s.isupper():
+        match=next((en for pt,en in WORDS.items() if pt.upper()==s),None)
+        if match:return match.upper()
+    if '  /  ' in s and s.split('  /  ',1)[1] in WORDS:return s.split('  /  ',1)[0]+'  /  '+WORDS[s.split('  /  ',1)[1]]
+    def act(m):return ACTION[m.group(0)]
+    # Only known, structured UI captions use substitutions; raw filenames bypass.
+    if re.match(r'^(Copiar|Mover|Excluir|Restaurar) jogos$',s):return re.sub(r'^(Copiar|Mover|Excluir|Restaurar)',act,s).replace(' jogos',' games')
+    if re.match(r'^(TF[12]  /  |TF[12]  •  |(Copiar|Mover|Excluir|Restaurar)   •   )',s):
+        s=re.sub(r'\b(Copiar|Mover|Excluir|Restaurar)\b',act,s)
+        s=s.replace(' jogos',' games').replace(' selecionado(s)',' selected').replace(' arquivo(s)',' file(s)')
+        s=re.sub(r'(\d+) selecionado\(s\)',r'\1 selected',s)
+        return s
+    if s.startswith('Espaço necessário: '):return 'Required space: '+s[len('Espaço necessário: '):]
+    patterns=[
+        (r'^(.*) livres$',r'\1 free'),
+        (r'^Destino: (.*) free$',r'Destination: \1 free'),
+        (r'^(\d+) sistemas • Ports não habilitados nesta versão\.$',r'\1 systems • Ports not supported in this version.'),
+        (r'^(\d+) selecionado\(s\)$',r'\1 selected'),
+        (r'^(\d+) jogos • Esquerda: ir a Continuar$',r'\1 games • Left: go to Continue'),
+        (r'^(\d+) jogo\(s\)  •  (.*)$',r'\1 game(s)  •  \2'),
+        (r'^TF([12]) • transações recuperáveis$',r'TF\1 • recoverable games'),
+        (r'^Exclusão permanente\. Espaço estimado: (.*)\.$',r'Permanent deletion. Estimated space: \1.'),
+        (r'^(TF[12] → TF[12])\. O outro cartão precisa ter espaço livre\.$',r'\1. The other card needs free space.'),
+        (r'^(TF[12] → TF[12]) • (.*) livres no destino$',r'\1 • \2 free at destination'),
+        (r'^Arquivo (\d+) de (\d+) • A para continuar$',r'File \1 of \2 • A to continue'),
+        (r'^(\d+) arquivo\(s\) selecionado\(s\)$',r'\1 file(s) selected'),
+        (r'^(\d+) arquivo\(s\) • (.*)$',r'\1 file(s) • \2'),
+        (r'^(\d+) / (\d+) arquivos$',r'\1 / \2 files'),
+        (r'^(\d+) / (\d+) sistemas$',r'\1 / \2 systems'),
+        (r'^(\d+) / (\d+) itens$',r'\1 / \2 items'),
+        (r'^Espaço livre observado: (.*)$',r'Free space change: \1'),
+    ]
+    if s.startswith('Destino: ') and s.endswith(' livres'):return 'Destination: '+s[9:-7]+' free'
+    for pat,repl in patterns:
+        if re.fullmatch(pat,s):return re.sub(pat,repl,s)
+    return s

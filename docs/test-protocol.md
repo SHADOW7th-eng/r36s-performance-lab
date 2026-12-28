@@ -12,7 +12,9 @@ Record exact device/firmware, game and region, core or port version, resolution/
 6. Record result as PASS, PARTIAL, FAIL or UNTESTED. A launch alone is not a PASS. Document rollback, then repeat to verify reproducibility.
 
 ## Current evidence
-The single manual-focus Battlefront run is a promising result, not a general benchmark across all games. A later automated run was not stable. Keep both outcomes visible.
+The single manual-focus Battlefront run is a promising result, not a general benchmark across all games. An earlier automated run was not stable; after the launch regression fix, N64 and Battlefront launched on first attempt in physical tests. Keep all outcomes visible.
+
+The [manager fixture suite](../scripts/manager/TESTING.md) has 35 passing synthetic tests. These do not access physical cards and do not establish general device compatibility. Real device tests must remain separate from simulated tests, and validate save loading as well as copy verification.
 
 ## Publishing checklist
 - Review scripts and logs; remove credentials, serial numbers, full local paths, unique storage identifiers, IP addresses and unrelated app data.

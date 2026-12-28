@@ -1,0 +1,64 @@
+# Corvino Manager for R36S / ArkOS4Clone
+
+Copyright (c) 2026 Shadow (ShadCorvino) • [MIT license](LICENSE).
+
+A compact, native SDL2 interface to manage game files across two microSD cards. It is a source release, not a universal installer. No ROMs, game data, BIOS, third-party emulator binaries, or personal logs are included.
+
+## Português
+
+### Funcionalidades
+- Copiar, mover, enviar para lixeira, excluir permanentemente e restaurar jogos.
+- Gerenciar saves reconhecidos de associação exclusiva: copiar/mover jogo + saves ou somente saves; saves compartilhados, VMU, BIOS, pastas especiais e Ports não são suportados. Estados de save dependem do mesmo emulador/core.
+- Tema ao vivo (Corvino Purple, Cyber Neon, Dark Red, High Contrast); idiomas português/inglês; ordenação por nome, tamanho e data de modificação dos arquivos (não é a última vez jogada).
+- Ferramentas do sistema: diagnóstico somente leitura, visualização de logs em texto e exportação explicitamente confirmada para pasta fixa no TF2. Não modifica modo Foco, drivers ou boot.
+- Inventário sob demanda, barra de progresso real ou indeterminada, prévia, verificações e logs locais. Nenhum temporizador fecha o menu por inatividade.
+
+### Controles
+A entra/seleciona/continua; X continua na lista de seleção (não pula a revisão); B volta/cancela; START confirma apenas na última tela; SELECT sai quando seguro. Na lista de jogos, seta direita abre ordenação. Durante gravação crítica, não desligue o console, nem retire o cartão. Lixeira conserva espaço ocupado; exclusão permanente não pode ser desfeita.
+
+### Instalação e uso seguro
+
+Requisitos: Linux, Python 3, SDL2 (libSDL2-2.0.so.0). A interface não depende de pygame ou SDL_ttf. Pillow/DejaVu são necessários apenas para reconstruir assets. Não execute pacotes de terceiros como root. Este repositório distribui fontes; não configura DualSD, não altera partições, não instala boot, e não fornece um instalador universal.
+
+**Demonstração sem cartões:** na pasta dos fontes:
+
+```sh
+python3 manager_native.py
+```
+
+A demonstração padrão é uma simulação e usa as telas legadas de visualização; não grava cartões. Para visualizar o fluxo integrado sem hardware:
+
+```sh
+SDL_VIDEODRIVER=dummy python3 render_fixture.py
+```
+
+O modo real é bloqueado por padrão e exige duas flags explícitas, além das verificações de montagem no código. **Não use o modo real em outro console sem validação do ambiente e backup completo.** O guard foi escrito para a configuração Corvino DualSD específica: TF1 /mnt/corvino-tf1, fonte /dev/mmcblk1p3 somente leitura; TF2 /roms, fonte /dev/mmcblk2p1 gravável; serviço corvino-dualsd ativo. Não há fallback por letra de drive ou substituição arbitrária. Não instale em um sistema diferente alterando esses valores sem revisar toda a montagem. O lançamento real deve ser supervisionado pelo responsável pelo dispositivo; evite rodar jogos ou outros utilitários concorrentes. O código contém o opt-in `--real --allow-writes` apenas para a configuração validada; não há instalador automático nesta publicação.
+
+Configurações (idioma/tema) são salvas exclusivamente por escolha explícita em `TF2/ports/Corvino/logs/manager-settings.json`. Nenhuma gravação de configuração ocorre ao abrir o menu. Os logs técnicos ficam nesse diretório; exportações confirmadas ficam em `TF2/ports/Corvino/logs/exports/<id>/`. O visor de logs não interpreta nem executa conteúdo.
+
+### Validação e limitações
+
+**35 testes sintéticos aprovados:** 9 de interface/integração + 13 de saves + 13 de ferramentas do sistema. Esses testes usam arquivos fictícios e pastas temporárias; não tocam cartões físicos. Descrição e comandos em [TESTING.md](TESTING.md).
+
+Em um R36S ArkOS4Clone com Corvino DualSD, foram observados testes físicos de copiar, mover, lixeira, restauração e exclusão permanente; houve evidência de cópia de saves e persistência de idioma/tema. **Mover saves e exportar logs não foram validados independentemente no hardware.** Não se declara suporte a todos os modelos de R36S, outros sistemas, formatos ou jogos. Um teste bem-sucedido não é garantia contra falta de energia, remoção abrupta do cartão, falhas de mídia ou biblioteca alterada simultaneamente.
+
+O autor não fornece garantia de funcionamento em outros consoles. Faça backups, leia todos os avisos e use por sua conta e risco, nos limites da licença MIT e de direitos legais aplicáveis. O programa não contém nem concede direitos sobre jogos.
+
+## English
+
+### Features and controls
+Copy, move, trash, permanently delete and restore supported game groups. Manage recognized game-specific saves (game + saves, or saves only); shared memory cards/VMU, BIOS, special folders and Ports are excluded. Save-state compatibility depends on the emulator/core. Four live themes, English/Portuguese, sorting by name, size or on-disk modification dates (not play history). Read-only diagnostics, inert text log viewer and explicitly confirmed export. No boot, driver or Focus-mode changes.
+
+A enters/selects/continues; X quickly continues the marked selection, without bypassing review; B goes back/cancels; START confirms only at the final screen; SELECT exits when safe. Right arrow opens sorting. Trash does not free space. Permanent deletion cannot be undone.
+
+### Safe setup
+Linux, Python 3 and SDL2 are required at runtime; Pillow/DejaVu are build-only. Run `python3 manager_native.py` for the safe simulated preview (legacy demonstration screens). For the integrated synthetic test renderer: `SDL_VIDEODRIVER=dummy python3 render_fixture.py`.
+
+The real mode is opt-in and guarded by both `--real --allow-writes`. It is intended exclusively for the reviewed Corvino DualSD layout on the tested clone: read-only TF1 at /mnt/corvino-tf1, device /dev/mmcblk1p3; writable TF2 at /roms, device /dev/mmcblk2p1; active corvino-dualsd service. Do not enable it on an unverified device or before making backups. This source release intentionally has no automatic universal installer; it does not repartition cards, edit boot, install drivers or configure DualSD.
+
+Settings are written only after explicit selection to `TF2/ports/Corvino/logs/manager-settings.json`. Logs remain local; confirmed exports are copied to `TF2/ports/Corvino/logs/exports/<id>/`, preserving originals. No log content is executed. Do not remove a card or power off during critical writes.
+
+### Verified scope
+35 synthetic tests passed (9 UI/integration, 13 saves, 13 system tools). Physical tests on one R36S/ArkOS4Clone confirmed copy/move/trash/restore/permanent deletion; save-copy evidence and persisted themes/language were observed. **Save moves and log export have not been independently validated on physical hardware.** See [TESTING.md](TESTING.md). Power failures, unstable storage and concurrent changes remain risks.
+
+Original raven emblem and project code: MIT. The pre-rendered glyph atlas is derived from DejaVu under its separate license ([assets/FONT-LICENSE.txt](assets/FONT-LICENSE.txt)). No games, BIOS, proprietary assets, third-party executable binaries or raw device logs are distributed.
