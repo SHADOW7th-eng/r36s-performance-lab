@@ -12,13 +12,16 @@ Projeto de diagnóstico de Linux embarcado em um R36S clone V20, com foco em est
 - **zram persistente:** dispositivo de swap comprimida de 384 MiB, confirmado ativo após reiniciar. O tamanho lógico da swap não equivale a 384 MiB de RAM física extra.
 - **Foco manual:** em uma sessão de Star Wars: Battlefront, interromper somente o frontend EmulationStation aumentou a memória disponível em cerca de 174 MiB. O jogo permaneceu jogável durante 542 segundos, sem OOM kill, e retornou ao menu quando o jogador encerrou a sessão.
 
+- **Foco automático:** após corrigir a regressão de primeira execução, o usuário confirmou abertura de primeira no N64 e Battlefront. Ainda não é garantia de desempenho universal.
+- **Corvino Manager:** cópia/movimentação nos dois sentidos, lixeira, restauração, exclusão definitiva, interface com idiomas/temas e uma cópia de save foram testados. Exportação de logs e movimentação de saves precisam de validação física independente.
+
 ## Pendências
 
-1. **Foco automático:** primeira execução de alguns jogos N64 volta ao menu; Battlefront voltou a fechar em um teste posterior. Comparar logs com o foco manual funcional.
+1. **Foco automático:** verificar estabilidade em sessões mais longas e em outros títulos, sem generalizar o resultado de Battlefront.
 2. **Black:** lentidão forte em uma parte do jogo. Verificar modo foco, RAM, áudio, GPU e temperatura; o port está em acesso antecipado e pode ter limitações próprias.
-3. **Minetest/Luanti:** corrigida falha de descompressão; jogo chegou a abrir, mas o controle e o cursor não responderam corretamente. O novo mapeamento precisa de teste físico.
-4. **N64:** corrigir desempenho, áudio e compatibilidade por jogo nos dois cartões, priorizando Rogue Squadron, Battle for Naboo, Shadows of the Empire e preservando Majora's Mask. Avaliar Vulkan e Mupen64Plus-pirry de forma isolada.
+3. **Minetest/Luanti:** retirado após testes de gameplay malsucedidos; uma alternativa mais leve poderá ser investigada.
+4. **N64:** corrigir desempenho, áudio e compatibilidade por jogo nos dois cartões, priorizando Rogue Squadron, Battle for Naboo, Shadows of the Empire e preservando Majora's Mask. O teste isolado do Pirry foi interrompido porque RetroArch ARM64 instalado não oferece suporte a Vulkan.
 
 O objetivo não é prometer compatibilidade total. É registrar o que foi medido, preservar as configurações que funcionam e validar cada alteração antes de publicar uma versão estável.
 
-[Registro técnico de incidentes](incidents.md) · [Protocolo de testes](test-protocol.md)
+[Marco de engenharia de 28/12](checkpoint-2026-12-28.md) · [Registro técnico de incidentes](incidents.md) · [Protocolo de testes](test-protocol.md)
