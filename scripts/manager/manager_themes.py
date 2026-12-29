@@ -10,3 +10,14 @@ PALETTES={
 }
 NAMES={'purple':'Corvino Purple','cyber':'Cyber Neon','red':'Dark Red','contrast':'High Contrast'}
 def palette(theme):return dict(zip(KEYS,PALETTES.get(theme,PALETTES['purple'])))
+
+# Bright independent accents for home tiles; labels remain legible on each palette.
+def action_colors(theme):
+    mapping={
+      'purple':((193,159,255),(107,224,190),(255,128,143),(255,204,109),(132,194,255)),
+      'cyber':((101,238,255),(110,249,155),(255,102,146),(255,224,95),(206,174,255)),
+      'red':((215,174,255),(130,225,166),(255,116,129),(255,209,113),(141,207,255)),
+      'contrast':((225,225,255),(91,255,144),(255,104,104),(255,221,0),(96,209,255)),
+    }
+    base=list(mapping.get(theme,mapping['purple']))
+    return dict(zip(('copy','move','delete','restore','archive','saves','settings','search'),base+[base[1],base[0],base[4]]))

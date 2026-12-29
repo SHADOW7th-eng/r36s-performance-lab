@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-29 — Corvino Manager v0.6 RC (synthetic candidate)
+
+- Home: five color-accented primary actions, compact save/settings/search on the right, project attribution and support-project note (no donation integration).
+- Search controls: A / ←→ cycles filters; Y explicitly discovers platform folders, retaining lazy scanning and caching.
+- Seven UI languages (pt/en/es/it/ru/fr/vi), persisted on explicit selection, extended bundled glyphs, Cyrillic/Latin keyboard toggle and case/accent-insensitive filename queries including Vietnamese Đ/đ.
+- 101/101 synthetic tests, 77/77 selected tests and 165 simulated native SDL frames. Physical validation of v0.6 RC is pending. No stable release claim.
+
+**PT-BR:** menu reorganizado, cores destacadas, atribuição do projeto, filtros consistentes, sete idiomas, teclado cirílico e busca sem acentos. 101 testes aprovados; candidato, aguarda validação física.
+
+
 ## 2026-12-29 — Corvino Manager v0.5 RC (synthetic candidate)
 
 - Dedicated archive home menu, browse or scan compacted files in either/both cards.

@@ -13,7 +13,7 @@ MAX_PATH_BYTES=16*1024*1024
 SAVE_RE=re.compile(r'\.(srm|sav|state(?:[0-9]+|\.auto)?|rtc|mcr|mem|dsv|eep|fla|mpk)$',re.I)
 ROM_EXT={k:frozenset(v[1].lower().split()) for k,v in ct.SYSTEMS.items()}
 def norm(s):
-    return ''.join(c for c in unicodedata.normalize('NFD',s) if not unicodedata.combining(c)).casefold()
+    return ''.join(c for c in unicodedata.normalize('NFD',s) if not unicodedata.combining(c)).casefold().replace('đ','d')
 
 @dataclass(frozen=True)
 class Hit:

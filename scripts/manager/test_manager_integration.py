@@ -73,7 +73,7 @@ class Fixture(unittest.TestCase):
         from manager_i18n import tr,Raw
         m=self.model();path=self.b.logdir/'manager-settings.json'
         self.assertFalse(path.exists())
-        for _ in range(5):m.key('DOWN')
+        for _ in range(6):m.key('DOWN')
         m.key('A');m.key('A');m.key('DOWN');m.key('A')
         self.assertEqual(m.language,'en');self.wait(m,'settings')
         self.assertTrue(path.exists());self.assertEqual(self.model().language,'en')
@@ -99,7 +99,7 @@ class Fixture(unittest.TestCase):
         self.assertEqual(m.transactions[0][0],'synthetic')
         m.key('EXIT');self.assertTrue(m.done)
     def open_save_flow(self,m,choice,source=0):
-        for _ in range(4):m.key('DOWN')
+        for _ in range(5):m.key('DOWN')
         m.key('A');self.assertEqual(m.screen,'saves')
         for _ in range(choice):m.key('DOWN')
         m.key('A');self.assertEqual(m.screen,'direction')
@@ -146,7 +146,7 @@ class Fixture(unittest.TestCase):
             def text(self,x,y,text,style='body',color=cg.WHITE,maxw=None,align='left'):
                 self.calls.append((str(text),y,style,maxw))
         r=Recorder();v=LiveView(r);m=self.model()
-        for _ in range(4):m.key('DOWN')
+        for _ in range(5):m.key('DOWN')
         m.key('A')
         for lang,expected in [('pt','GERENCIAR SAVES'),('en','MANAGE SAVES')]:
             m.language=lang;r.calls.clear();v.draw(m);texts={a[0] for a in r.calls}
@@ -165,7 +165,7 @@ class Fixture(unittest.TestCase):
         from manager_i18n import tr
         m=self.model();path=self.b.logdir/'manager-settings.json';self.assertFalse(path.exists())
         self.assertEqual(m.theme,'purple')
-        for _ in range(5):m.key('DOWN')
+        for _ in range(6):m.key('DOWN')
         m.key('A');m.key('DOWN');m.key('A');self.assertEqual(m.screen,'theme')
         for target in ('cyber','red','contrast','purple'):
             desired=list(th.NAMES).index(target)
@@ -208,7 +208,7 @@ class Fixture(unittest.TestCase):
         def factory(b):calls.append(b);return ms.SystemTools.fixture(b,fake,'Foco nao confirmado')
         m=LiveModel(self.b,fixture=True,system_factory=factory);self.wait(m,'home')
         self.assertEqual(calls,[]);self.assertFalse((self.b.logdir/'exports').exists())
-        for _ in range(5):m.key('DOWN')
+        for _ in range(6):m.key('DOWN')
         m.key('A');m.key('DOWN');m.key('DOWN');m.key('A')
         self.assertEqual(m.screen,'system');self.assertEqual(calls,[])
         m.key('A');self.wait(m,'system_diag');self.assertEqual(len(calls),1)
@@ -224,7 +224,7 @@ class Fixture(unittest.TestCase):
         log=self.b.logdir/'focus-test.log';data=b'line 1\nSTOP: ES ainda ativo\n\x1b[31mred\n';log.write_bytes(data)
         (self.b.logdir/'secret.txt').write_text('do not list',encoding='utf8')
         m=LiveModel(self.b,fixture=True,system_factory=lambda b:ms.SystemTools.fixture(b,fake));self.wait(m,'home')
-        for _ in range(5):m.key('DOWN')
+        for _ in range(6):m.key('DOWN')
         m.key('A');m.key('DOWN');m.key('DOWN');m.key('A');m.key('DOWN');m.key('A');self.wait(m,'system_logs')
         self.assertEqual([i.name for i in m.system_logs],['focus-test.log'])
         m.key('A');self.wait(m,'system_view')

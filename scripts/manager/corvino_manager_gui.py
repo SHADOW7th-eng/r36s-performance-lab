@@ -1,3 +1,4 @@
+import unicodedata
 #!/usr/bin/env python3
 # Copyright (c) 2026 Shadow (ShadCorvino)
 # Corvino Lab | Maintainer: Shadow | SPDX-License-Identifier: MIT
@@ -47,7 +48,7 @@ class SDL:
             if s.SDL_RenderSetLogicalSize(self.r,W,H):raise RuntimeError(self.err())
             s.SDL_ShowCursor(0)
             self.fonts=json.loads((ASSET_DIR/'glyphs.json').read_text(encoding='utf-8'))
-            self.atlas=self.texture('glyphs.rgba.z',1024,512)
+            self.atlas=self.texture('glyphs.rgba.z',1024,1024)
             self.raven=self.texture('raven.rgba.z',192,192)
             for k in range(s.SDL_NumJoysticks()):
                 if s.SDL_JoystickNameForIndex(k)==b'play_joystick':
@@ -78,9 +79,9 @@ class SDL:
         self.fill(x,y,w,h,fill);self.outline(x,y,w,h,border)
     def emblem(self,x,y,size):self.s.SDL_RenderCopy(self.r,self.raven,None,C.byref(Rect(x,y,size,size)))
     def measure(self,text,style='body'):
-        glyphs=self.fonts[style]['glyphs'];return sum(glyphs.get(k,glyphs['?'])[4] for k in str(text))
+        glyphs=self.fonts[style]['glyphs'];return sum(glyphs.get(k,glyphs['?'])[4] for k in unicodedata.normalize('NFC',str(text)))
     def text(self,x,y,text,style='body',color=WHITE,maxw=None,align='left'):
-        text=str(text);glyphs=self.fonts[style]['glyphs']
+        text=unicodedata.normalize('NFC',str(text));glyphs=self.fonts[style]['glyphs']
         if maxw is not None and self.measure(text,style)>maxw:
             while text and self.measure(text+'…',style)>maxw:text=text[:-1]
             text+='…'

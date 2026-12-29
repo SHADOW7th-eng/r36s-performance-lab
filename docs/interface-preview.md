@@ -28,3 +28,28 @@ These fixture captures show the candidate home menu, dedicated archive browser m
 ![Archive menu](images/manager-v05-extract-menu.png)
 
 ![Controller keyboard](images/manager-v05-keyboard.png)
+
+
+## v0.6 RC — native simulated SDL2, seven locales
+
+Actual 640×480 interface rendering with synthetic temporary files. These frames are isolated fixtures, not photographs of the R36S or claims of physical-console validation.
+
+![PT home](images/manager-v06-pt-home.png)
+
+![EN home](images/manager-v06-en-home.png)
+
+![ES home](images/manager-v06-es-home.png)
+
+![IT home](images/manager-v06-it-home.png)
+
+![RU home](images/manager-v06-ru-home.png)
+
+![FR home](images/manager-v06-fr-home.png)
+
+![VI home](images/manager-v06-vi-home.png)
+
+![PT language](images/manager-v06-pt-language.png)
+
+![RU keyboard](images/manager-v06-ru-keyboard.png)
+
+![VI archive-armed](images/manager-v06-vi-archive-armed.png)

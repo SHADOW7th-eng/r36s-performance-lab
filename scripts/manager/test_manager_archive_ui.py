@@ -37,7 +37,7 @@ class ArchiveUI(unittest.TestCase):
             time.sleep(.003)
         self.fail(f'Expected {screen}, got {m.screen}')
     def menu(self,m,card='TF2'):
-        for _ in range(5):m.key('DOWN')
+        for _ in range(6):m.key('DOWN')
         m.key('A');m.key('DOWN');m.key('DOWN');m.key('A')
         for _ in range(3):m.key('DOWN')
         m.key('A');self.assertEqual(m.screen,'archive_source')

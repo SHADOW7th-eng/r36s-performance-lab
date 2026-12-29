@@ -168,7 +168,7 @@ class Fixture(unittest.TestCase):
         self.assertIn('folder:new-emulator',index.platforms)
         self.assertEqual([h.name for h in index.filter(platform='folder:new-emulator',category='file')],['unknown.rom'])
         self.assertEqual([h.name for h in index.filter(category='port')],['Some Game.sh'])
-        m=self.model();self.home(m,'search');m.key('DOWN');m.key('DOWN');m.key('A');self.wait(m,'search_menu')
+        m=self.model();self.home(m,'search');m.key('DOWN');m.key('DOWN');m.key('Y');self.wait(m,'search_menu')
         self.assertIn('folder:new-emulator',m.search_platforms)
         while m.search_platforms[m.search_platform]!='folder:new-emulator':m.key('RIGHT')
         m.key('DOWN');m.key('A');self.wait(m,'search_keyboard');m.key('X')

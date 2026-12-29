@@ -190,9 +190,66 @@ WORDS['Arquivos temporários preservados; veja o log.']='Temporary files kept; s
 NORMAL.update({norm(pt):en for pt,en in WORDS.items()})
 WORDS.update({'O arquivo compactado está danificado ou incompleto.':'The archive is damaged or incomplete.','Possíveis Ports':'Possible ports','← → filtros; A em Plataforma procura pastas novas.':'← → filters; A on Platform finds new folders.','Extração anterior pendente. Consulte os logs; não apague o estágio.':'Previous extraction pending. Check logs; keep the staging folder.'})
 NORMAL.update({norm(pt):en for pt,en in WORDS.items()})
+WORDS.update({
+    'Apoiar projeto':'Support the project',
+    'Busca sem acentos. Vazio: listar todos os arquivos.':'Ignore accents. Blank: list all files.',
+    'A ou ← →: filtros. Y: procurar plataformas novas.':'A or ← →: filters. Y: find new platforms.',
+    'Plataformas':'Platforms',
+    'CONFIGURAÇÕES / SETTINGS':'SETTINGS',
+    'IDIOMA / LANGUAGE':'LANGUAGE',
+    'Idioma / Language':'Language',
+    'Tema / Theme':'Theme',
+})
+NORMAL.update({norm(pt):en for pt,en in WORDS.items()})
+from manager_locales import LOCALES
+LOCAL_NORMAL={lang:{norm(k):v for k,v in words.items()} for lang,words in LOCALES.items()}
+LOCAL_PATTERNS=[
+    (r'^Destino: (.*) livres$','Destino: {0} livres'),
+    (r'^(.*) livres$','{0} livres'),
+    (r'^(.*) GiB total$','{0} GiB total'),
+    (r'^(\d+) sistemas • Ports não habilitados nesta versão\.$','{0} sistemas • Ports não habilitados nesta versão.'),
+    (r'^(\d+) selecionado\(s\)$','{0} selecionado(s)'),
+    (r'^(\d+) jogos • Esquerda: ir a Continuar$','{0} jogos • Esquerda: ir a Continuar'),
+    (r'^(\d+) jogo\(s\)  •  (.*)$','{0} jogo(s)  •  {1}'),
+    (r'^TF([12]) • transações recuperáveis$','TF{0} • transações recuperáveis'),
+    (r'^Exclusão permanente\. Espaço estimado: (.*)\.$','Exclusão permanente. Espaço estimado: {0}.'),
+    (r'^(TF[12] → TF[12])\. O outro cartão precisa ter espaço livre\.$','{0}. O outro cartão precisa ter espaço livre.'),
+    (r'^(TF[12] → TF[12]) • (.*) livres no destino$','{0} • {1} livres no destino'),
+    (r'^Arquivo (\d+) de (\d+) • A para continuar$','Arquivo {0} de {1} • A para continuar'),
+    (r'^(\d+) arquivo\(s\) selecionado\(s\)$','{0} arquivo(s) selecionado(s)'),
+    (r'^(\d+) arquivo\(s\) • (.*)$','{0} arquivo(s) • {1}'),
+    (r'^(\d+) / (\d+) arquivos$','{0} / {1} arquivos'),
+    (r'^(\d+) / (\d+) sistemas$','{0} / {1} sistemas'),
+    (r'^(\d+) / (\d+) itens$','{0} / {1} itens'),
+    (r'^Espaço livre observado: (.*)$','Espaço livre observado: {0}'),
+    (r'^Tamanho final: (.*)$','Tamanho final: {0}'),
+    (r'^Livre: (.*)$','Livre: {0}'),
+    (r'^Espaço necessário: (.*)$','Espaço necessário: {0}'),
+]
+def local_tr(lang,s):
+    words=LOCALES[lang];normal=LOCAL_NORMAL[lang]
+    if s in words:return words[s]
+    if norm(s) in normal:
+        r=normal[norm(s)];return r.upper() if s.isupper() else r
+    suffix='; ultimo log STOP (ES ativo)'
+    if s.endswith(suffix):return local_tr(lang,s[:-len(suffix)])+words[suffix]
+    for pat,key in LOCAL_PATTERNS:
+        m=re.fullmatch(pat,s)
+        if m:return words[key].format(*m.groups())
+    if '  /  ' in s and s.split('  /  ',1)[1] in words:return s.split('  /  ',1)[0]+'  /  '+words[s.split('  /  ',1)[1]]
+    action=r'(Copiar|Mover|Excluir|Restaurar)'
+    if re.fullmatch(action+r' jogos',s):
+        return words['{0} jogos'].format(local_tr(lang,s.split()[0]))
+    if re.match(r'^(TF[12]  /  |TF[12]  •  |'+action+r'   •   )',s):
+        s=re.sub(action,lambda m:local_tr(lang,m.group(0)),s)
+        for x in (' jogos',' selecionado(s)',' arquivo(s)'):s=s.replace(x,words[x])
+        return s
+    return s
 ACTION={'Copiar':'Copy','Mover':'Move','Excluir':'Delete','Restaurar':'Restore'}
 def tr(lang, value):
-    if isinstance(value,Raw) or lang!='en':return str(value)
+    if isinstance(value,Raw) or lang=='pt':return str(value)
+    if lang in LOCALES:return local_tr(lang,str(value))
+    if lang!='en':return str(value)
     s=str(value)
     if s in WORDS:return WORDS[s]
     suffix='; ultimo log STOP (ES ativo)'

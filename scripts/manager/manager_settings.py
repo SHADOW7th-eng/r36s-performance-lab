@@ -5,7 +5,7 @@ import errno,json,os,stat,sys,tempfile
 from pathlib import Path
 import manager_backend as mb
 
-LANGUAGES=('pt','en')
+LANGUAGES=('pt','en','es','it','ru','fr','vi')
 THEMES=('purple','cyber','red','contrast')
 DEFAULT={'language':'pt','theme':'purple'}
 def _path(backend):

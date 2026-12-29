@@ -42,6 +42,9 @@ SAVE_ACTIONS=(('COPIAR JOGO + SAVES','copy','game+saves'),('MOVER JOGO + SAVES',
               ('COPIAR SOMENTE SAVES','copy','saves'),('MOVER SOMENTE SAVES','move','saves'))
 LABELS={x[2]:x[0].title() for x in ACTIONS}
 HOME_INDEX={x[2]:i for i,x in enumerate(ACTIONS)}
+HOME_LEFT=(0,1,2,3,6);HOME_RIGHT=(4,5,7);HOME_ORDER=HOME_LEFT+HOME_RIGHT
+LANG_NAMES={'pt':'Português','en':'English','es':'Español','it':'Italiano','ru':'Русский','fr':'Français','vi':'Tiếng Việt'}
+RU_KEYS=tuple('АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789')+('SPACE','-','DEL','CLEAR','LATIN')
 CARD_CHOICES=(('TF1','TF2'),('TF1',),('TF2',))
 CARD_LABELS=('Ambos os cartões','TF1','TF2')
 SEARCH_CATEGORIES=('all','game','save','archive','file','port')
@@ -70,7 +73,7 @@ class LiveModel:
         self.archive_selected=None;self.archive_src_card=None;self.archive_source_dir='';self.archive_hidden=None;self.archive_dst_card=None
         self.archive_new=False;self.archive_return='archive_browse';self.archive_mode='folder';self.archive_results=();self.archive_scan_card=0;self.archive_listing=None
         self.index_cache={};self.search_card=0;self.search_category=0;self.search_platform=0;self.search_platforms=SEARCH_PLATFORMS;self.search_index=None
-        self.search_query='';self.search_edit='';self.search_results=();self.search_detail=None;self.search_detail_origin=0;self.search_detail_page=0;self.search_detail_back='search_results';self.keyboard_back='search_menu';self.keyboard_origin=3
+        self.search_query='';self.search_edit='';self.keyboard_layout='latin';self.search_results=();self.search_detail=None;self.search_detail_origin=0;self.search_detail_page=0;self.search_detail_back='search_results';self.keyboard_back='search_menu';self.keyboard_origin=3
         self.system_factory=system_factory;self.system_backend=None;self.system_report=None;self.system_logs=();self.system_view=None
         self.log_mode='view';self.log_marked=set();self.log_origin=0;self.log_col=0;self.system_plan=None;self.system_outcome=None
         self.system_cache={};self.game_cache={};self.queued_action=None;self.language='pt';self.previous_language='pt'
@@ -142,23 +145,26 @@ class LiveModel:
             if purpose=='platform':self.goto('search_menu',2)
             else:self.open_keyboard('search_menu')
     def open_keyboard(self,back):
-        self.search_edit=self.search_query;self.keyboard_back=back;self.keyboard_origin=self.cursor if back=='search_results' else 3;self.goto('search_keyboard')
+        self.search_edit=self.search_query;self.keyboard_layout='ru' if self.language=='ru' else 'latin';self.keyboard_back=back;self.keyboard_origin=self.cursor if back=='search_results' else 3;self.goto('search_keyboard')
     def apply_keyboard(self):
         self.search_query=self.search_edit
         self.search_results=self.search_index.filter(self.search_query,SEARCH_CATEGORIES[self.search_category],
                                                      self.search_platforms[self.search_platform])
         self.goto('search_results')
+    def keys(self):
+        return RU_KEYS if self.keyboard_layout=='ru' else KEYS+('CYRILLIC',) if self.language=='ru' else KEYS
     def key_keyboard(self,key):
-        row,col=divmod(self.cursor,8)
-        if key=='UP':self.cursor=((row-1)%5)*8+col
-        elif key=='DOWN':self.cursor=((row+1)%5)*8+col
-        elif key=='LEFT':self.cursor=row*8+(col-1)%8
-        elif key=='RIGHT':self.cursor=row*8+(col+1)%8
+        keys=self.keys();rows=(len(keys)+7)//8;row,col=divmod(self.cursor,8)
+        if key in ('UP','DOWN'):
+            target=(row+(-1 if key=='UP' else 1))%rows;self.cursor=min(target*8+col,len(keys)-1)
+        elif key in ('LEFT','RIGHT'):
+            width=min(8,len(keys)-row*8);self.cursor=row*8+(col+(-1 if key=='LEFT' else 1))%width
         elif key=='B':self.goto(self.keyboard_back,self.keyboard_origin)
         elif key=='X':self.apply_keyboard()
         elif key=='A':
-            k=KEYS[self.cursor]
-            if k=='DEL':self.search_edit=self.search_edit[:-1]
+            k=keys[self.cursor]
+            if k in ('LATIN','CYRILLIC'):self.keyboard_layout='latin' if k=='LATIN' else 'ru';self.cursor=0
+            elif k=='DEL':self.search_edit=self.search_edit[:-1]
             elif k=='CLEAR':self.search_edit=''
             elif len(self.search_edit)<48:self.search_edit+=' ' if k=='SPACE' else k
     def choose_archive(self,entry,card,back,origin,src_dir=''):
@@ -232,9 +238,10 @@ class LiveModel:
             self.cancel_notice=True
             if exit:self.cancel_to='exit'
     def home_shift(self,key):
-        if key=='LEFT' and self.cursor>=4:self.cursor-=4
-        elif key=='RIGHT' and self.cursor<4:self.cursor+=4
-        elif key in ('UP','DOWN'):self.shift(key,len(ACTIONS))
+        if key=='LEFT' and self.cursor in HOME_RIGHT:self.cursor=HOME_LEFT[HOME_RIGHT.index(self.cursor)]
+        elif key=='RIGHT' and self.cursor in HOME_LEFT:self.cursor=HOME_RIGHT[min(HOME_LEFT.index(self.cursor),len(HOME_RIGHT)-1)]
+        elif key in ('UP','DOWN'):
+            i=HOME_ORDER.index(self.cursor);self.cursor=HOME_ORDER[(i+(-1 if key=='UP' else 1))%len(HOME_ORDER)]
     def shift(self,key,n):
         if n<=0:return
         old=self.cursor
@@ -362,7 +369,7 @@ class LiveModel:
             self.shift(key,3)
             if key=='B':self.goto('home',HOME_INDEX['settings'])
             elif key=='A':
-                if self.cursor==0:self.goto('language',0 if self.language=='pt' else 1)
+                if self.cursor==0:self.goto('language',settings.LANGUAGES.index(self.language))
                 elif self.cursor==1:self.goto('theme',settings.THEMES.index(self.theme))
                 else:self.goto('system')
         elif s=='system':
@@ -443,7 +450,8 @@ class LiveModel:
                 if self.archive_new:self.goto('home',HOME_INDEX['archive'])
                 else:self.goto('system',3)
         elif s=='search_menu':
-            if key in ('UP','DOWN'):self.shift(key,5)
+            if key=='Y':self.load_index(CARD_CHOICES[self.search_card],'platform',True)
+            elif key in ('UP','DOWN'):self.shift(key,5)
             elif key=='B':self.goto('home',HOME_INDEX['search'])
             elif key in ('LEFT','RIGHT','A'):
                 delta=-1 if key=='LEFT' else 1
@@ -452,8 +460,7 @@ class LiveModel:
                     self.search_platforms=SEARCH_PLATFORMS;self.search_platform=0
                 elif self.cursor==1:self.search_category=(self.search_category+delta)%len(SEARCH_CATEGORIES)
                 elif self.cursor==2:
-                    if key=='A':self.load_index(CARD_CHOICES[self.search_card],'platform')
-                    else:self.search_platform=(self.search_platform+delta)%len(self.search_platforms)
+                    self.search_platform=(self.search_platform+delta)%len(self.search_platforms)
                 elif key=='A':self.load_index(CARD_CHOICES[self.search_card],'search',self.cursor==4)
         elif s=='search_keyboard':self.key_keyboard(key)
         elif s=='search_results':
@@ -525,7 +532,7 @@ class LiveModel:
                     self.previous_theme=self.theme;self.theme=chosen
                     self.start('save_theme',lambda t:settings.save_profile(self.backend,{'theme':chosen},t),'Salvando configurações...','settings','settings')
         elif s=='language':
-            self.shift(key,2)
+            self.shift(key,len(settings.LANGUAGES))
             if key=='B':self.goto('settings')
             elif key=='A':
                 chosen=settings.LANGUAGES[self.cursor]
@@ -771,10 +778,22 @@ class LiveView(View):
         else:self.text(x+10,y+36,'Lendo capacidade...','small',MUTED)
     def home(self,m):
         self.section('GERENCIAR JOGOS','Selecione uma operação')
-        for i,(name,desc,kind) in enumerate(ACTIONS[:4]):
-            self.row(16,211+i*48,314,43,name,desc,m.cursor==i,kind='move' if kind=='restore' else kind)
-        for i,(name,desc,kind) in enumerate(ACTIONS[4:],4):
-            self.row(340,211+(i-4)*48,284,43,name,desc,m.cursor==i)
+        accents=themes.action_colors(m.theme)
+        for pos,i in enumerate(HOME_LEFT):
+            name,desc,kind=ACTIONS[i]
+            self.home_tile(16,210+pos*42,314,39,name,desc,m.cursor==i,accents[kind])
+        self.s.emblem(350,208,48)
+        self.text(406,214,'CORVINO LAB','bodybold',GOLD)
+        self.text(406,236,'Apoiar projeto','small',MUTED)
+        for pos,i in enumerate(HOME_RIGHT):
+            name,desc,kind=ACTIONS[i]
+            self.home_tile(340,264+pos*46,284,43,name,desc,m.cursor==i,accents[kind])
+        self.text(482,405,Raw('github.com/ShadCorvino/r36s-performance-lab'),'small',MUTED,align='center',maxw=280)
+    def home_tile(self,x,y,w,h,name,subtitle,selected,accent):
+        self.s.panel(x,y,w,h,PANEL2 if selected else PANEL,WHITE if selected else BORDER)
+        self.s.fill(x,y,5 if selected else 3,h,accent)
+        self.text(x+13,y+1,name,'bodybold',accent,maxw=w-24)
+        self.text(x+13,y+20,subtitle,'small',MUTED,maxw=w-24)
     def save_menu(self,m):
         self.section('GERENCIAR SAVES','Escolha o que quer transferir')
         for i,(label,action,scope) in enumerate(SAVE_ACTIONS):
@@ -784,7 +803,7 @@ class LiveView(View):
         self.text(20,409,'Save states precisam do mesmo emulador/core.', 'small',GOLD)
     def settings(self,m):
         self.section('CONFIGURAÇÕES / SETTINGS','Escolha o que deseja alterar')
-        self.row(16,213,608,56,'Idioma / Language','Português' if m.language=='pt' else 'English',m.cursor==0)
+        self.row(16,213,608,56,'Idioma / Language',Raw(LANG_NAMES[m.language]),m.cursor==0)
         self.row(16,278,608,56,'Tema / Theme',themes.NAMES[m.theme],m.cursor==1)
         self.row(16,343,608,56,'Ferramentas do sistema','Diagnóstico e logs',m.cursor==2)
     def system_menu(self,m):
@@ -817,17 +836,17 @@ class LiveView(View):
             y=208+i*39
             self.row(16,y,608,37,label,None,m.cursor==i)
             if sub:self.text(606,y+8,sub,'small',GREEN,align='right',maxw=390)
-        self.text(20,409,'← → filtros; A em Plataforma procura pastas novas.','small',GREEN,maxw=607)
+        self.text(20,409,'A ou ← →: filtros. Y: procurar plataformas novas.','small',GREEN,maxw=607)
     def keyboard_view(self,m):
         self.section('DIGITE O NOME','Use as setas e A; X para ver resultados')
         self.s.panel(16,211,608,37,PANEL2,BORDER)
         self.text(27,220,Raw(m.search_edit or '_'),'bodybold',WHITE,maxw=580)
-        for i,k in enumerate(KEYS):
-            row,col=divmod(i,8);x=16+col*76;y=255+row*29
-            self.s.panel(x,y,72,26,PANEL2 if m.cursor==i else PANEL,PURPLE if m.cursor==i else BORDER)
-            label={'SPACE':'ESPAÇO','DEL':'APAGAR','CLEAR':'LIMPAR'}.get(k,k)
-            self.text(x+36,y+4,label,'small',WHITE,align='center',maxw=68)
-        self.text(20,407,'Deixe vazio para listar todos os arquivos filtrados.','small',GREEN,maxw=607)
+        for i,k in enumerate(m.keys()):
+            row,col=divmod(i,8);x=16+col*76;y=252+row*24
+            self.s.panel(x,y,72,23,PANEL2 if m.cursor==i else PANEL,PURPLE if m.cursor==i else BORDER)
+            label={'SPACE':'ESPAÇO','DEL':'APAGAR','CLEAR':'LIMPAR','LATIN':'ABC','CYRILLIC':'АБВ'}.get(k,k)
+            self.text(x+36,y+2,label,'small',WHITE,align='center',maxw=68)
+        self.text(20,405,'Busca sem acentos. Vazio: listar todos os arquivos.','small',GREEN,maxw=607)
     def index_results(self,m,is_archive):
         index=m.archive_listing if is_archive else m.search_index
         hits=m.archive_results if is_archive else m.search_results
@@ -994,8 +1013,8 @@ class LiveView(View):
             if theme==m.theme:self.text(445,225+i*48,'Ativo','small',GREEN,align='right')
     def language_menu(self,m):
         self.section('IDIOMA / LANGUAGE','Selecione o idioma')
-        for i,(label,lang) in enumerate((('Português','pt'),('English','en'))):
-            self.row(16,217+i*78,608,64,label,'Selecionado' if m.language==lang else '',m.cursor==i)
+        for i,lang in enumerate(settings.LANGUAGES):
+            self.row(16,211+i*30,608,28,Raw(LANG_NAMES[lang]),None,m.cursor==i,tag='✓' if m.language==lang else None)
     def direction(self,m):
         transfer=m.action in ('copy','move')
         self.section('ESCOLHER DIREÇÃO' if transfer else 'ESCOLHER CARTÃO',m.save_title if m.save_scope else m.action_label+' jogos')
@@ -1169,7 +1188,7 @@ class LiveView(View):
                   'archive_scan_card':[('A','Escolher'),('B','Voltar'),('SELECT','Sair')],
                   'archive_results':[('A','Escolher'),('Y','Detalhes'),('X','Atualizar'),('B','Voltar'),('SELECT','Sair')],
                   'archive_extract_mode':[('A','Escolher'),('B','Voltar'),('SELECT','Sair')],
-                  'search_menu':[('A','Escolher'),('←→','Filtros'),('B','Voltar'),('SELECT','Sair')],
+                  'search_menu':[('A','Escolher'),('Y','Plataformas'),('B','Voltar'),('SELECT','Sair')],
                   'search_keyboard':[('A','Digitar'),('X','Buscar'),('B','Voltar'),('SELECT','Sair')],
                   'search_results':[('A','Detalhes'),('X','Buscar'),('B','Voltar'),('SELECT','Sair')],
                   'search_detail':([('A','Abrir')] if 'archive' in m.search_detail.categories else [])+[('↑↓','Navegar'),('B','Voltar'),('SELECT','Sair')] if m.search_detail else [],
@@ -1202,13 +1221,15 @@ class LiveView(View):
                   'busy':[] if m.critical else [('B','Cancelar')],
                   'result':[('A','Menu'),('SELECT','Sair')],'error':[('A','Menu'),('SELECT','Sair')]}[m.screen]
         x=18
+        controls=[(tr(self.language,key),tr(self.language,label)) for key,label in controls]
+        widths=[max(23,self.s.measure(key,'small')+10)+self.s.measure(label,'small')+20 for key,label in controls]
+        gap=15 if sum(widths)<=535 else max(2,15-(sum(widths)-535+max(1,len(controls))-1)//max(1,len(controls)))
         for key,label in controls:
-            key,label=tr(self.language,key),tr(self.language,label)
             ww=max(23,self.s.measure(key,'small')+10);s.panel(x,444,ww,22,PANEL2,BORDER)
-            self.text(x+ww//2,446,key,'small',GOLD,align='center')
-            x+=ww+5;self.text(x,446,label,'small',MUTED);x+=self.s.measure(label,'small')+15
+            self.text(x+ww//2,446,Raw(key),'small',GOLD,align='center')
+            x+=ww+5;self.text(x,446,Raw(label),'small',MUTED);x+=self.s.measure(label,'small')+gap
         if m.critical:self.text(18,446,'Não desligue o console até terminar.','small',GOLD)
-        else:self.text(623,446,'v0.5 RC','small',DIM,align='right')
+        else:self.text(623,446,'v0.6 RC','small',DIM,align='right')
 
 def run_demo(fullscreen):
     sdl=SDL(fullscreen=fullscreen);m=Model();v=View(sdl);start=time.monotonic()

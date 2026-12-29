@@ -3,14 +3,15 @@
 """Build lightweight assets. Pillow and fonts are build-only."""
 from PIL import Image, ImageFont, ImageDraw
 from pathlib import Path
+import sys
 import json,zlib
 D=Path(__file__).parent/'assets'; D.mkdir(exist_ok=True)
 fontdir=Path('/usr/share/fonts/truetype/dejavu')
-chars=''.join(chr(i) for i in range(32,127)) + 'ÀÁÂÃÉÊÍÓÔÕÚÜÇàáâãéêíóôõúüç–—↔→←↑↓…•✓×'
+chars=''.join(dict.fromkeys(''.join(chr(i) for i in range(32,127))+''.join(chr(i) for i in range(0xA0,0x100))+'Ёё'+''.join(chr(i) for i in range(0x410,0x450))+'ĂăĐđĨĩŨũƠơƯưŒœ'+''.join(chr(i) for i in range(0x1EA0,0x1EFA))+'–—↔→←↑↓…•✓×’'))
 specs={'small':('DejaVuSansCondensed.ttf',13),'body':('DejaVuSansCondensed.ttf',17),
        'bodybold':('DejaVuSansCondensed-Bold.ttf',17),'heading':('DejaVuSansCondensed-Bold.ttf',23),
        'title':('DejaVuSans-Bold.ttf',27)}
-atlas=Image.new('RGBA',(1024,512),(255,255,255,0))
+atlas=Image.new('RGBA',(1024,1024),(255,255,255,0))
 meta={}; x=y=2; lineh=0
 for style,(name,size) in specs.items():
     f=ImageFont.truetype(str(fontdir/name),size)
@@ -19,7 +20,7 @@ for style,(name,size) in specs.items():
         advance=round(f.getlength(char));bbox=f.getbbox(char,anchor='lt')
         cellw=max(advance+3,bbox[2]-bbox[0]+3,3)
         if x+cellw>1024:x=2;y+=lineh+2;lineh=0
-        if y+gh>512:raise RuntimeError('atlas overflow')
+        if y+gh>1024:raise RuntimeError('atlas overflow')
         draw=ImageDraw.Draw(atlas)
         draw.text((x+1,y+1+asc),char,font=f,fill=(255,255,255,255),anchor='ls')
         glyphs[char]=[x,y,cellw,gh,advance]
@@ -27,6 +28,7 @@ for style,(name,size) in specs.items():
     meta[style]={'height':gh,'glyphs':glyphs}
 (D/'glyphs.json').write_text(json.dumps(meta,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 (D/'glyphs.rgba.z').write_bytes(zlib.compress(atlas.tobytes(),9))
+if '--glyphs-only' in sys.argv:sys.exit(0)
 scale=3; W=192;H=192
 im=Image.new('RGBA',(W*scale,H*scale),(0,0,0,0));g=ImageDraw.Draw(im)
 def ell(box,fill=None,outline=None,width=1):g.ellipse(tuple(v*scale for v in box),fill=fill,outline=outline,width=width*scale)
