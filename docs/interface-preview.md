@@ -17,3 +17,14 @@ Prévias originais de 640 × 480 da interface simulada de 27/12/2026 (v0.1 GUI).
 ![Delete review / Revisão da exclusão](images/manager-delete.png)
 
 The artwork and GUI previews are Corvino Lab project materials, credited to Shadow (ShadCorvino). No ROMs, game assets or personal logs are included.
+
+
+## v0.5 RC — simulated native SDL2 screens
+
+These fixture captures show the candidate home menu, dedicated archive browser menu and controller keyboard. They were rendered from actual native UI code with SDL dummy video; they are not photographs or physical-console performance claims.
+
+![Home menu](images/manager-v05-home.png)
+
+![Archive menu](images/manager-v05-extract-menu.png)
+
+![Controller keyboard](images/manager-v05-keyboard.png)

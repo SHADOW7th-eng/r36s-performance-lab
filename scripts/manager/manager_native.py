@@ -16,6 +16,7 @@ import manager_settings as settings
 from manager_i18n import tr,Raw
 import corvino_transfer as ct
 import corvino_delete as cd
+import manager_search as search
 
 def default_archive_factory(backend):
     from manager_archive import ArchiveBackend
@@ -34,10 +35,19 @@ ACTIONS=[('COPIAR','Duplicar jogos entre cartões','copy'),
          ('EXCLUIR','Lixeira ou exclusão permanente','delete'),
          ('RESTAURAR','Recuperar jogos da lixeira','restore'),
          ('GERENCIAR SAVES','Progresso dos jogos','saves'),
-         ('CONFIGURAÇÕES / SETTINGS','Idioma / Language','settings')]
+         ('CONFIGURAÇÕES / SETTINGS','Idioma / Language','settings'),
+         ('EXTRAIR ARQUIVOS','ZIP, TAR e outros compactados','archive'),
+         ('BUSCAR ARQUIVOS','Jogos, saves e compactados','search')]
 SAVE_ACTIONS=(('COPIAR JOGO + SAVES','copy','game+saves'),('MOVER JOGO + SAVES','move','game+saves'),
               ('COPIAR SOMENTE SAVES','copy','saves'),('MOVER SOMENTE SAVES','move','saves'))
 LABELS={x[2]:x[0].title() for x in ACTIONS}
+HOME_INDEX={x[2]:i for i,x in enumerate(ACTIONS)}
+CARD_CHOICES=(('TF1','TF2'),('TF1',),('TF2',))
+CARD_LABELS=('Ambos os cartões','TF1','TF2')
+SEARCH_CATEGORIES=('all','game','save','archive','file','port')
+SEARCH_CATEGORY_LABELS=('Todos os tipos','Jogos','Saves','Arquivos compactados','Outros arquivos','Possíveis Ports')
+SEARCH_PLATFORMS=('all',*ct.SYSTEMS,'ports','other')
+KEYS=tuple('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')+('SPACE','-','DEL','CLEAR')
 
 class LiveModel:
     """UI state; no filesystem operations on SDL's main thread.
@@ -58,6 +68,9 @@ class LiveModel:
         self.archive_factory=archive_factory;self.archive_backend=None;self.archive_plan=None;self.archive_result=None
         self.archive_entries=();self.archive_card='TF2';self.archive_dir='';self.archive_role='source';self.archive_origin=0
         self.archive_selected=None;self.archive_src_card=None;self.archive_source_dir='';self.archive_hidden=None;self.archive_dst_card=None
+        self.archive_new=False;self.archive_return='archive_browse';self.archive_mode='folder';self.archive_results=();self.archive_scan_card=0;self.archive_listing=None
+        self.index_cache={};self.search_card=0;self.search_category=0;self.search_platform=0;self.search_platforms=SEARCH_PLATFORMS;self.search_index=None
+        self.search_query='';self.search_edit='';self.search_results=();self.search_detail=None;self.search_detail_origin=0;self.search_detail_page=0;self.search_detail_back='search_results';self.keyboard_back='search_menu';self.keyboard_origin=3
         self.system_factory=system_factory;self.system_backend=None;self.system_report=None;self.system_logs=();self.system_view=None
         self.log_mode='view';self.log_marked=set();self.log_origin=0;self.log_col=0;self.system_plan=None;self.system_outcome=None
         self.system_cache={};self.game_cache={};self.queued_action=None;self.language='pt';self.previous_language='pt'
@@ -88,7 +101,10 @@ class LiveModel:
     def save_title(self):return SAVE_ACTIONS[self.save_menu_index][0]
     def open_home_action(self,action):
         self.action=action;self.save_scope=None
-        self.goto('settings' if action=='settings' else 'saves' if action=='saves' else 'direction')
+        if action=='archive':
+            self.archive_new=True;self.goto('archive_entry')
+        elif action=='search':self.goto('search_menu')
+        else:self.goto('settings' if action=='settings' else 'saves' if action=='saves' else 'direction')
     def archives(self):
         if self.archive_backend is None:self.archive_backend=self.archive_factory(self.backend)
         return self.archive_backend
@@ -104,10 +120,62 @@ class LiveModel:
         else:
             parent=str(PurePosixPath(self.archive_dir).parent)
             self.archive_load(self.archive_card,'' if parent=='.' else parent,self.archive_role,screen)
+    def load_index(self,cards,purpose,refresh=False):
+        if refresh:self.index_cache.clear()
+        cached=self.index_cache.get(cards)
+        if cached is None and len(cards)==1:
+            both=self.index_cache.get(('TF1','TF2'))
+            if both is not None:cached=search.Index(cards,tuple(h for h in both.hits if h.card in cards),both.visited,both.skipped,both.limited)
+        if cached is not None:self.index_loaded(cached,purpose,False);return
+        self.start('index_'+purpose,lambda t:search.index_cards(self.backend,cards,t),'Procurando arquivos...',
+                   'archive_results' if purpose=='archive' else 'search_menu' if purpose=='platform' else 'search_keyboard',
+                   'archive_scan_card' if purpose=='archive' else 'search_menu')
+    def index_loaded(self,index,purpose,cache=True):
+        if cache:self.index_cache.clear();self.index_cache[index.cards]=index
+        if purpose=='archive':
+            self.archive_listing=index;self.archive_results=index.filter(category='archive');self.goto('archive_results')
+        else:
+            self.search_index=index
+            prev=self.search_platforms[self.search_platform]
+            self.search_platforms=SEARCH_PLATFORMS+tuple(p for p in index.platforms if p not in SEARCH_PLATFORMS)
+            self.search_platform=self.search_platforms.index(prev) if prev in self.search_platforms else 0
+            if purpose=='platform':self.goto('search_menu',2)
+            else:self.open_keyboard('search_menu')
+    def open_keyboard(self,back):
+        self.search_edit=self.search_query;self.keyboard_back=back;self.keyboard_origin=self.cursor if back=='search_results' else 3;self.goto('search_keyboard')
+    def apply_keyboard(self):
+        self.search_query=self.search_edit
+        self.search_results=self.search_index.filter(self.search_query,SEARCH_CATEGORIES[self.search_category],
+                                                     self.search_platforms[self.search_platform])
+        self.goto('search_results')
+    def key_keyboard(self,key):
+        row,col=divmod(self.cursor,8)
+        if key=='UP':self.cursor=((row-1)%5)*8+col
+        elif key=='DOWN':self.cursor=((row+1)%5)*8+col
+        elif key=='LEFT':self.cursor=row*8+(col-1)%8
+        elif key=='RIGHT':self.cursor=row*8+(col+1)%8
+        elif key=='B':self.goto(self.keyboard_back,self.keyboard_origin)
+        elif key=='X':self.apply_keyboard()
+        elif key=='A':
+            k=KEYS[self.cursor]
+            if k=='DEL':self.search_edit=self.search_edit[:-1]
+            elif k=='CLEAR':self.search_edit=''
+            elif len(self.search_edit)<48:self.search_edit+=' ' if k=='SPACE' else k
+    def choose_archive(self,entry,card,back,origin,src_dir=''):
+        self.archive_selected=entry;self.archive_src_card=card;self.archive_source_dir=src_dir
+        self.archive_origin=origin;self.archive_return=back;self.archive_mode='folder'
+        if entry.supported:self.goto('archive_dest',0 if card=='TF2' else 1)
+        else:self.goto('archive_info')
+    def leave_archive_selection(self):
+        if self.archive_return=='archive_browse':
+            self.archive_load(self.archive_src_card,self.archive_source_dir,'source','archive_source')
+        else:self.goto(self.archive_return,self.archive_origin)
     def archive_preview(self):
         entry=self.archive_selected
         src=self.archive_src_card;dst=self.archive_card;relative=self.archive_dir
-        self.start('archive_preview',lambda t:self.archives().preview(src,entry.relative,dst,relative,t),'Verificando conteúdo...','archive_review','archive_dest_browse')
+        mode=self.archive_mode
+        fn=(lambda t:self.archives().preview(src,entry.relative,dst,relative,t,mode=mode)) if mode=='direct' else (lambda t:self.archives().preview(src,entry.relative,dst,relative,t))
+        self.start('archive_preview',fn,'Verificando conteúdo...','archive_review','archive_extract_mode' if self.archive_new else 'archive_dest_browse')
     def system_tools(self):
         if self.system_backend is None:self.system_backend=self.system_factory(self.backend)
         return self.system_backend
@@ -142,7 +210,7 @@ class LiveModel:
             dates[g.files]=max(timestamps) if timestamps and len(timestamps)==len(g.files) else 0
         return dates
     def clear_cache(self):
-        self.system_cache.clear();self.game_cache.clear()
+        self.system_cache.clear();self.game_cache.clear();self.index_cache.clear();self.search_index=None;self.archive_listing=None
     @property
     def critical(self):return bool(self.task and self.task.critical)
     def goto(self,s,cursor=0):
@@ -163,6 +231,10 @@ class LiveModel:
         if self.task.cancel():
             self.cancel_notice=True
             if exit:self.cancel_to='exit'
+    def home_shift(self,key):
+        if key=='LEFT' and self.cursor>=4:self.cursor-=4
+        elif key=='RIGHT' and self.cursor<4:self.cursor+=4
+        elif key in ('UP','DOWN'):self.shift(key,len(ACTIONS))
     def shift(self,key,n):
         if n<=0:return
         old=self.cursor
@@ -209,6 +281,7 @@ class LiveModel:
         elif self.job=='save_language':self.language=value;self.goto('settings')
         elif self.job=='save_theme':self.theme=value['theme'];self.goto('settings',1)
         elif self.job=='sort_modified':self.sorted_games('modified',value)
+        elif self.job in ('index_archive','index_search','index_platform'):self.index_loaded(value,self.job[6:])
         elif self.job=='archive_browse':
             self.archive_card,self.archive_dir,self.archive_role,entries=value
             self.source=0 if self.archive_card=='TF1' else 1
@@ -267,7 +340,7 @@ class LiveModel:
             elif key=='B' and s=='busy':
                 self.queued_action=None;self.goto('home')
             elif s=='home':
-                self.shift(key,len(ACTIONS))
+                self.home_shift(key)
                 if key=='A':
                     self.queued_action=ACTIONS[self.cursor][2];self.goto('busy')
             return
@@ -277,7 +350,7 @@ class LiveModel:
         if key in ('EXIT','WINDOW_CLOSE'):
             self.forget_plan();self.done=True;return
         if s=='home':
-            self.shift(key,len(ACTIONS))
+            self.home_shift(key)
             if key=='A':self.open_home_action(ACTIONS[self.cursor][2])
         elif s=='saves':
             self.shift(key,len(SAVE_ACTIONS))
@@ -287,7 +360,7 @@ class LiveModel:
                 self.goto('direction')
         elif s=='settings':
             self.shift(key,3)
-            if key=='B':self.goto('home',len(ACTIONS)-1)
+            if key=='B':self.goto('home',HOME_INDEX['settings'])
             elif key=='A':
                 if self.cursor==0:self.goto('language',0 if self.language=='pt' else 1)
                 elif self.cursor==1:self.goto('theme',settings.THEMES.index(self.theme))
@@ -297,11 +370,32 @@ class LiveModel:
             if key=='B':self.goto('settings',2)
             elif key=='A':
                 if self.cursor==0:self.load_diagnostics()
-                elif self.cursor==3:self.goto('archive_source',1)
+                elif self.cursor==3:self.archive_new=False;self.goto('archive_source',1)
                 else:self.log_mode='view' if self.cursor==1 else 'export';self.load_logs()
+        elif s=='archive_entry':
+            self.shift(key,2)
+            if key=='B':self.goto('home',HOME_INDEX['archive'])
+            elif key=='A':
+                if self.cursor==0:self.goto('archive_source',1)
+                else:self.goto('archive_scan_card')
+        elif s=='archive_scan_card':
+            self.shift(key,3)
+            if key=='B':self.goto('archive_entry',1)
+            elif key=='A':
+                self.archive_scan_card=self.cursor;self.load_index(CARD_CHOICES[self.cursor],'archive')
+        elif s=='archive_results':
+            self.shift(key,len(self.archive_results))
+            if key=='B':self.goto('archive_scan_card',self.archive_scan_card)
+            elif key=='X':self.load_index(CARD_CHOICES[self.archive_scan_card],'archive',True)
+            elif key=='Y' and self.archive_results:
+                self.search_detail=self.archive_results[self.cursor];self.search_detail_origin=self.cursor
+                self.search_detail_back='archive_results';self.search_detail_page=0;self.goto('search_detail')
+            elif key=='A' and self.archive_results:
+                hit=self.archive_results[self.cursor]
+                self.choose_archive(hit.archive_entry(),hit.card,'archive_results',self.cursor)
         elif s=='archive_source':
             self.shift(key,2)
-            if key=='B':self.goto('system',3)
+            if key=='B':self.goto('archive_entry') if self.archive_new else self.goto('system',3)
             elif key=='A':self.archive_load(('TF1','TF2')[self.cursor],'','source','archive_source')
         elif s=='archive_browse':
             self.shift(key,len(self.archive_entries))
@@ -309,27 +403,32 @@ class LiveModel:
             elif key=='A' and self.archive_entries:
                 e=self.archive_entries[self.cursor]
                 if e.kind=='directory':self.archive_load(self.archive_card,e.relative,'source','archive_browse')
-                else:
-                    self.archive_origin=self.cursor;self.archive_selected=e;self.archive_src_card=self.archive_card;self.archive_source_dir=self.archive_dir
-                    if e.supported:self.goto('archive_dest',0 if self.archive_card=='TF2' else 1)
-                    else:self.goto('archive_info')
+                else:self.choose_archive(e,self.archive_card,'archive_browse',self.cursor,self.archive_dir)
         elif s=='archive_info':
-            if key in ('A','B'):self.goto('archive_browse',self.archive_origin)
+            if key in ('A','B'):self.goto(self.archive_return,self.archive_origin)
         elif s=='archive_dest':
             self.shift(key,2)
-            if key=='B':self.archive_load(self.archive_src_card,self.archive_source_dir,'source','archive_dest')
+            if key=='B':self.leave_archive_selection()
             elif key=='A':
                 card=('TF1','TF2')[self.cursor];self.archive_dst_card=card
                 self.archive_load(card,'','destination','archive_dest')
         elif s=='archive_dest_browse':
             self.shift(key,len(self.archive_entries)+1)
             if key=='B':self.archive_parent()
-            elif key=='X' or (key=='A' and self.cursor==0):self.archive_preview()
+            elif key=='X' or (key=='A' and self.cursor==0):
+                if self.archive_new:self.goto('archive_extract_mode')
+                else:self.archive_mode='folder';self.archive_preview()
             elif key=='A':
                 self.archive_load(self.archive_card,self.archive_entries[self.cursor-1].relative,'destination','archive_dest_browse')
+        elif s=='archive_extract_mode':
+            self.shift(key,2)
+            if key=='B':self.goto('archive_dest_browse')
+            elif key=='A':
+                self.archive_mode=('folder','direct')[self.cursor];self.archive_preview()
         elif s=='archive_review':
             self.shift(key,len(self.archive_plan.members))
-            if key=='B':self.forget_archive_plan();self.goto('archive_dest_browse')
+            if key=='B':
+                self.forget_archive_plan();self.goto('archive_extract_mode' if self.archive_new else 'archive_dest_browse',1 if self.archive_new and self.archive_mode=='direct' else 0)
             elif key=='A':self.goto('archive_confirm')
         elif s=='archive_confirm':
             self.shift(key,2)
@@ -340,7 +439,37 @@ class LiveModel:
             elif key=='START':
                 plan=self.archive_plan;self.start('archive_execute',lambda t:self.archives().execute(plan,plan.token,t),'Preparando extração...','archive_result','archive_dest_browse')
         elif s=='archive_result':
-            if key in ('A','B'):self.goto('system',3)
+            if key in ('A','B'):
+                if self.archive_new:self.goto('home',HOME_INDEX['archive'])
+                else:self.goto('system',3)
+        elif s=='search_menu':
+            if key in ('UP','DOWN'):self.shift(key,5)
+            elif key=='B':self.goto('home',HOME_INDEX['search'])
+            elif key in ('LEFT','RIGHT','A'):
+                delta=-1 if key=='LEFT' else 1
+                if self.cursor==0:
+                    self.search_card=(self.search_card+delta)%len(CARD_CHOICES)
+                    self.search_platforms=SEARCH_PLATFORMS;self.search_platform=0
+                elif self.cursor==1:self.search_category=(self.search_category+delta)%len(SEARCH_CATEGORIES)
+                elif self.cursor==2:
+                    if key=='A':self.load_index(CARD_CHOICES[self.search_card],'platform')
+                    else:self.search_platform=(self.search_platform+delta)%len(self.search_platforms)
+                elif key=='A':self.load_index(CARD_CHOICES[self.search_card],'search',self.cursor==4)
+        elif s=='search_keyboard':self.key_keyboard(key)
+        elif s=='search_results':
+            self.shift(key,len(self.search_results))
+            if key=='B':self.goto('search_menu',3)
+            elif key=='X':self.open_keyboard('search_results')
+            elif key=='A' and self.search_results:
+                self.search_detail=self.search_results[self.cursor];self.search_detail_origin=self.cursor
+                self.search_detail_back='search_results';self.search_detail_page=0;self.goto('search_detail')
+        elif s=='search_detail':
+            if key=='B':self.goto(self.search_detail_back,self.search_detail_origin)
+            elif key=='UP':self.search_detail_page=max(0,self.search_detail_page-1)
+            elif key=='DOWN':self.search_detail_page=min(40,self.search_detail_page+1)
+            elif key=='A' and 'archive' in self.search_detail.categories:
+                self.archive_new=True
+                self.choose_archive(self.search_detail.archive_entry(),self.search_detail.card,self.search_detail_back,self.search_detail_origin)
         elif s=='system_diag':
             self.shift(key,len(self.system_report.rows))
             if key=='B':self.goto('system',0)
@@ -522,6 +651,7 @@ def friendly_progress(st):
         'Lendo pastas e arquivos...':'Lendo pastas e arquivos...',
         'Preparando extração...':'Preparando extração...',
         'Verificando arquivos extraídos...':'Verificando arquivos extraídos...',
+        'Procurando arquivos...':'Procurando arquivos...','Publicando arquivos...':'Publicando arquivos...',
     }
     detail=st.detail
     generic={
@@ -544,12 +674,14 @@ def friendly_progress(st):
     phase = mapping.get(phase,phase)
     if phase not in mapping.values() and phase not in known:
         phase = 'Excluindo arquivos...' if 'exclu' in phase.lower() or 'remov' in phase.lower() else 'Verificando arquivos...'
-    if detail not in generic.values():detail='Aguarde um momento.'
+    if detail not in generic.values() and phase!='Procurando arquivos...':detail='Aguarde um momento.'
     return phase,detail
 
 def friendly_error(raw):
     import unicodedata
     s=''.join(c for c in unicodedata.normalize('NFD',raw.casefold()) if not unicodedata.combining(c))
+    if 'extracao anterior pendente' in s:return 'Extração anterior pendente. Consulte os logs; não apague o estágio.'
+    if any(k in s for k in ('badzipfile','readerror','badgzipfile','invalid header','zip invalido','tar comprimido truncado','bad crc','crc-32','eoferror')):return 'O arquivo compactado está danificado ou incompleto.'
     if any(k in s for k in ('rom identica','rom identico','jogo identico','rom ausente','jogo ausente','jogo correspondente','rom no destino')):return 'O mesmo jogo, sem diferenças, deve estar no cartão de destino.'
     if any(k in s for k in ('save ambigu','save nao regular','save compartilhado','associacoes ambiguas')):return 'Não foi possível associar o save com segurança. Ele não será alterado.'
     if any(k in s for k in ('fat32','4 gib','4gb','4 gb')):return 'O arquivo extraído excede o limite de tamanho do FAT32.'
@@ -557,6 +689,7 @@ def friendly_error(raw):
     if any(k in s for k in ('multipart','multivolume','partes divididas')):return 'Arquivos divididos não podem ser extraídos automaticamente.'
     if any(k in s for k in ('criptograf','encript','encrypted','senha')):return 'Arquivos protegidos por senha não são suportados.'
     if any(k in s for k in ('traversal','caminho inseguro','caminho absoluto','caminho do arquivo nao permitido','entrada insegura','nome ambiguo','nome de arquivo ambiguo','nome duplicado','nomes repetidos','conflito de nome','nome reservado')):return 'O pacote contém caminhos ou nomes inseguros. Nada será extraído.'
+    if 'arquivo ou pasta de destino ja existe' in s:return 'Já existe um arquivo ou pasta com esse nome. Nada será substituído.'
     if 'espaco insuficiente' in s:return 'Não há espaço suficiente no cartão. Libere espaço e tente novamente.'
     if any(k in s for k in ('ja existe','conflito','destino mudou','sobrescrever')):return 'Já existe um arquivo com esse nome no outro cartão. Ele não será substituído.'
     if any(k in s for k in ('mudou','desatualizada','revisao ausente','hash mudou')):return 'Os arquivos mudaram. Volte e selecione os jogos novamente.'
@@ -589,6 +722,14 @@ class LiveView(View):
         elif m.screen=='theme':self.theme_menu(m)
         elif m.screen=='sort':self.sort_menu(m)
         elif m.screen=='system':self.system_menu(m)
+        elif m.screen=='archive_entry':self.archive_entry_view(m)
+        elif m.screen=='archive_scan_card':self.archive_scan_card_view(m)
+        elif m.screen=='archive_results':self.index_results(m,True)
+        elif m.screen=='archive_extract_mode':self.archive_extract_mode_view(m)
+        elif m.screen=='search_menu':self.search_menu_view(m)
+        elif m.screen=='search_keyboard':self.keyboard_view(m)
+        elif m.screen=='search_results':self.index_results(m,False)
+        elif m.screen=='search_detail':self.search_detail_view(m)
         elif m.screen in ('archive_source','archive_dest'):self.archive_cards(m)
         elif m.screen in ('archive_browse','archive_dest_browse'):self.archive_browser(m)
         elif m.screen=='archive_info':self.archive_info(m)
@@ -631,14 +772,9 @@ class LiveView(View):
     def home(self,m):
         self.section('GERENCIAR JOGOS','Selecione uma operação')
         for i,(name,desc,kind) in enumerate(ACTIONS[:4]):
-            self.row(16,213+i*48,386,42,name,desc,m.cursor==i,kind='move' if kind=='restore' else kind)
-        self.s.panel(414,213,210,186,PANEL,BORDER);self.s.emblem(483,217,72)
-        self.text(519,292,'CORVINO LAB','bodybold',GOLD,align='center')
-        for i,label in ((4,'GERENCIAR SAVES'),(5,'CONFIGURAÇÕES / SETTINGS')):
-            y=325+(i-4)*36
-            self.s.panel(422,y,194,31,PANEL2 if m.cursor==i else PANEL,PURPLE if m.cursor==i else BORDER)
-            if m.cursor==i:self.s.fill(422,y,4,31,PURPLE)
-            self.text(519,y+7,label,'small',WHITE,align='center',maxw=185)
+            self.row(16,211+i*48,314,43,name,desc,m.cursor==i,kind='move' if kind=='restore' else kind)
+        for i,(name,desc,kind) in enumerate(ACTIONS[4:],4):
+            self.row(340,211+(i-4)*48,284,43,name,desc,m.cursor==i)
     def save_menu(self,m):
         self.section('GERENCIAR SAVES','Escolha o que quer transferir')
         for i,(label,action,scope) in enumerate(SAVE_ACTIONS):
@@ -656,13 +792,79 @@ class LiveView(View):
         rows=(('DIAGNÓSTICO','RAM, ZRAM, temperatura e cartões'),('VER LOGS','Somente leitura'),('EXPORTAR LOGS','Copiar textos para uma pasta no TF2'),('EXTRAIR ARQUIVOS','Localizar e extrair arquivos compactados'))
         for i,(name,sub) in enumerate(rows):self.row(16,211+i*46,608,43,name,sub,m.cursor==i)
         self.text(20,402,'Nenhuma alteração no sistema ou no modo Foco.','small',GREEN,maxw=607)
+    def archive_entry_view(self,m):
+        self.section('EXTRAIR ARQUIVOS','Escolha como localizar o pacote')
+        self.row(16,215,608,69,'BUSCAR POR PASTAS','Navegar pelo cartão',m.cursor==0)
+        self.row(16,295,608,69,'LISTAR ARQUIVOS COMPACTADOS','Busca automática nos cartões escolhidos',m.cursor==1)
+        self.text(20,396,'A busca não altera arquivos.','small',GREEN)
+    def archive_scan_card_view(self,m):
+        self.section('ARQUIVOS COMPACTADOS','Escolha onde buscar')
+        for i,label in enumerate(CARD_LABELS):self.row(16,216+i*52,608,46,label,None,m.cursor==i)
+        self.text(20,393,'B pode cancelar a leitura.','small',GREEN)
+    def archive_extract_mode_view(self,m):
+        self.section('COMO EXTRAIR?',Raw(m.archive_card+':/'+m.archive_dir))
+        self.row(16,216,608,59,'NOVA PASTA (RECOMENDADO)','Cria uma pasta com o nome do pacote',m.cursor==0)
+        self.row(16,287,608,59,'EXTRAIR AQUI','Usa a pasta escolhida; sem substituir arquivos',m.cursor==1)
+        self.text(20,370,'Extrair aqui exige espaço para duas cópias temporárias.','small',GREEN,maxw=607)
+        self.text(20,393,'Se já existir um nome, a operação será bloqueada.','small',GREEN,maxw=607)
+    def search_menu_view(self,m):
+        self.section('BUSCAR ARQUIVOS','Escolha os filtros e procure pelo nome')
+        platform=m.search_platforms[m.search_platform]
+        pname='Todas as plataformas' if platform=='all' else 'Outras pastas' if platform=='other' else 'Ports' if platform=='ports' else ct.SYSTEMS[platform][0] if platform in ct.SYSTEMS else Raw(platform[7:])
+        rows=(('Cartão',CARD_LABELS[m.search_card]),('Tipo',SEARCH_CATEGORY_LABELS[m.search_category]),
+              ('Plataforma',pname),('PESQUISAR',None),('ATUALIZAR ÍNDICE',None))
+        for i,(label,sub) in enumerate(rows):
+            y=208+i*39
+            self.row(16,y,608,37,label,None,m.cursor==i)
+            if sub:self.text(606,y+8,sub,'small',GREEN,align='right',maxw=390)
+        self.text(20,409,'← → filtros; A em Plataforma procura pastas novas.','small',GREEN,maxw=607)
+    def keyboard_view(self,m):
+        self.section('DIGITE O NOME','Use as setas e A; X para ver resultados')
+        self.s.panel(16,211,608,37,PANEL2,BORDER)
+        self.text(27,220,Raw(m.search_edit or '_'),'bodybold',WHITE,maxw=580)
+        for i,k in enumerate(KEYS):
+            row,col=divmod(i,8);x=16+col*76;y=255+row*29
+            self.s.panel(x,y,72,26,PANEL2 if m.cursor==i else PANEL,PURPLE if m.cursor==i else BORDER)
+            label={'SPACE':'ESPAÇO','DEL':'APAGAR','CLEAR':'LIMPAR'}.get(k,k)
+            self.text(x+36,y+4,label,'small',WHITE,align='center',maxw=68)
+        self.text(20,407,'Deixe vazio para listar todos os arquivos filtrados.','small',GREEN,maxw=607)
+    def index_results(self,m,is_archive):
+        index=m.archive_listing if is_archive else m.search_index
+        hits=m.archive_results if is_archive else m.search_results
+        subtitle=(str(len(hits))+' '+tr(m.language,'resultado(s)'))+(' • '+m.search_query if not is_archive and m.search_query else '')
+        self.section('ARQUIVOS COMPACTADOS' if is_archive else 'RESULTADOS DA BUSCA',Raw(subtitle))
+        for row,i in enumerate(self.visible(m.cursor,hits,4)):
+            h=hits[i];extra=(h.format+' • '+tr(m.language,self.archive_reason(h.archive_entry()))) if is_archive else '/'.join(tr(m.language,SEARCH_CATEGORY_LABELS[SEARCH_CATEGORIES.index(k)]) for k in h.categories)
+            parent=h.relative.rpartition('/')[0]
+            self.row(16,211+row*42,608,40,Raw(h.name),Raw(h.card+' • '+mb.human_bytes(h.size)+' • '+extra+' • /'+parent),m.cursor==i)
+        if not hits:self.text(20,245,'Nenhum arquivo encontrado.','small',MUTED)
+        if hits and is_archive:
+            h=hits[m.cursor]
+            self.text(20,384,Raw(h.format+' • '+mb.human_bytes(h.size)+' • '+tr(m.language,self.archive_reason(h.archive_entry()))),'small',GREEN,maxw=605)
+        if index and (index.limited or index.skipped):
+            self.text(20,405,'Lista parcial: algumas pastas não puderam ser lidas.','small',GOLD,maxw=605)
+        else:self.text(20,405,'Y: detalhes e caminho completo.' if is_archive else 'X: mudar a busca.','small',GREEN,maxw=605)
+    def search_detail_view(self,m):
+        h=m.search_detail
+        self.section('DETALHES DO ARQUIVO',Raw(h.name))
+        self.s.panel(16,213,608,189,PANEL,BORDER)
+        self.text(28,225,Raw(h.card+' • '+mb.human_bytes(h.size)),'bodybold',WHITE)
+        path=h.card+':/'+h.relative;lines=[]
+        while path:
+            n=1
+            while n<len(path) and self.s.measure(path[:n+1],'small')<=578:n+=1
+            lines.append(path[:n]);path=path[n:]
+        start=min(m.search_detail_page,max(0,len(lines)-6))
+        for i,line in enumerate(lines[start:start+6]):self.text(28,255+i*17,Raw(line),'small',WHITE,maxw=578)
+        if len(lines)>6:self.text(28,357,Raw(f'{start+1}–{min(start+6,len(lines))}/{len(lines)} ↑↓'),'small',GOLD,maxw=578)
+        self.text(28,375,'A: escolher arquivo para extração.' if 'archive' in h.categories else 'Somente localização. Use o menu para transferir.','small',GREEN,maxw=578)
     def archive_cards(self,m):
         source=m.screen=='archive_source'
         self.section('ESCOLHER CARTÃO DE ORIGEM' if source else 'ESCOLHER CARTÃO DE DESTINO','Arquivos compactados' if source else Raw(m.archive_selected.name))
         for i,card in enumerate(('TF1','TF2')):
             sub='Pasta de origem' if source else (mb.human_bytes(m.cards[i].free)+' livres' if i<len(m.cards) else 'Lendo capacidade...')
             self.row(16,219+i*75,608,63,card,sub,m.cursor==i)
-        self.text(20,390,'Selecione o cartão e navegue por suas pastas.' if source else 'Será criada uma nova pasta; nada será substituído.','small',GREEN,maxw=607)
+        self.text(20,390,'Selecione o cartão e navegue por suas pastas.' if source else 'Arquivos existentes não serão substituídos.','small',GREEN,maxw=607)
     def archive_reason(self,e):
         if e.kind=='directory':return 'Pasta'
         return {'supported':'Suportado','unsupported_parser':'Descompactador indisponível','multipart':'Possível arquivo dividido','folder':'Pasta'}.get(e.reason,'Não suportado')
@@ -694,14 +896,14 @@ class LiveView(View):
         self.text(20,342,'Tamanho final: '+mb.human_bytes(p.logical_bytes),'small',GREEN)
         self.text(20,361,Raw(tr(m.language,'Espaço necessário: ' + mb.human_bytes(p.required_bytes))+' • '+tr(m.language,'Livre: '+mb.human_bytes(p.free))),'small',GREEN,maxw=607)
         self.text(20,380,Raw(p.dst_card+':/'+('/'.join(x for x in (p.dst_relative,p.output_name) if x))),'small',WHITE,maxw=607)
-        self.text(20,404,'O arquivo original será mantido.','small',GREEN)
+        self.text(20,404,'Extrair aqui; original preservado.' if p.mode=='direct' else 'O arquivo original será mantido.','small',GREEN)
     def archive_confirm(self,m):
         armed=m.screen=='archive_armed';p=m.archive_plan
         self.section('ÚLTIMA CONFIRMAÇÃO' if armed else 'CONFIRMAR EXTRAÇÃO?',mb.human_bytes(p.logical_bytes))
         self.s.panel(16,213,608,160,PANEL,BORDER)
         self.text(28,225,Raw(p.src_card+' → '+p.dst_card),'bodybold',WHITE)
         self.text(28,252,Raw('/'.join(x for x in (p.dst_relative,p.output_name) if x)),'small',GREEN,maxw=578)
-        self.text(28,282,'Será criada uma nova pasta; nada será substituído.','small',GREEN,maxw=578)
+        self.text(28,282,'Extrair aqui; nada será substituído.' if p.mode=='direct' else 'Será criada uma nova pasta; nada será substituído.','small',GREEN,maxw=578)
         self.text(28,306,'O arquivo original será mantido.','small',GREEN,maxw=578)
         self.text(28,330,'Não desligue o console durante a gravação.','small',GOLD,maxw=578)
         if armed:
@@ -722,7 +924,8 @@ class LiveView(View):
             lines.append(path[:i]);path=path[i:]
         for i,line in enumerate(lines[:3]):self.text(28,258+i*17,Raw(line),'small',WHITE,maxw=578)
         self.text(28,315,'Arquivos extraídos e conferidos.','body',GREEN)
-        self.text(28,345,Raw(Path(p['log']).name),'small',MUTED,maxw=578)
+        if p.get('stage_cleanup_pending'):self.text(28,332,'Arquivos temporários preservados; veja o log.','small',GOLD,maxw=578)
+        self.text(28,360,Raw(Path(p['log']).name),'small',MUTED,maxw=578)
     def system_diagnostics(self,m):
         self.section('DIAGNÓSTICO','Estado observado agora')
         for row,i in enumerate(self.visible(m.cursor,m.system_report.rows,5)):
@@ -918,7 +1121,7 @@ class LiveView(View):
         title='CANCELANDO...' if m.cancel_notice else phase.upper()
         self.section(title,'Não desligue o console' if m.critical else 'Aguarde um momento')
         s=self.s;s.panel(16,213,608,198,PANEL,BORDER)
-        self.text(29,225,detail,'body',MUTED,maxw=580)
+        self.text(29,225,Raw(detail) if phase=='Procurando arquivos...' else detail,'body',MUTED,maxw=580)
         x,y,w=29,286,582;s.fill(x,y,w,20,BORDER)
         if st.total is None or st.completed is None or st.total<=0:
             length=100;offset=int((now*135)%(w+length))-length
@@ -957,11 +1160,19 @@ class LiveView(View):
             self.text(320,378,'Atualize a biblioteca após voltar.','small',MUTED,align='center')
     def footer(self,m):
         s=self.s;s.line(16,433,624,433,BORDER)
-        controls={'home':[('A','Abrir'),('↑↓','Navegar'),('SELECT','Sair')],
+        controls={'home':[('A','Abrir'),('↑↓←→','Navegar'),('SELECT','Sair')],
                   'settings':[('A','Abrir'),('B','Voltar'),('SELECT','Sair')],
                   'theme':[('A','Aplicar'),('B','Voltar'),('SELECT','Sair')],
                   'sort':[('A','Ordenar'),('B','Voltar'),('SELECT','Sair')],
                   'system':[('A','Abrir'),('B','Voltar'),('SELECT','Sair')],
+                  'archive_entry':[('A','Abrir'),('B','Voltar'),('SELECT','Sair')],
+                  'archive_scan_card':[('A','Escolher'),('B','Voltar'),('SELECT','Sair')],
+                  'archive_results':[('A','Escolher'),('Y','Detalhes'),('X','Atualizar'),('B','Voltar'),('SELECT','Sair')],
+                  'archive_extract_mode':[('A','Escolher'),('B','Voltar'),('SELECT','Sair')],
+                  'search_menu':[('A','Escolher'),('←→','Filtros'),('B','Voltar'),('SELECT','Sair')],
+                  'search_keyboard':[('A','Digitar'),('X','Buscar'),('B','Voltar'),('SELECT','Sair')],
+                  'search_results':[('A','Detalhes'),('X','Buscar'),('B','Voltar'),('SELECT','Sair')],
+                  'search_detail':([('A','Abrir')] if 'archive' in m.search_detail.categories else [])+[('↑↓','Navegar'),('B','Voltar'),('SELECT','Sair')] if m.search_detail else [],
                   'archive_source':[('A','Escolher'),('B','Voltar'),('SELECT','Sair')],
                   'archive_dest':[('A','Escolher'),('B','Voltar'),('SELECT','Sair')],
                   'archive_browse':[('A','Abrir'),('B','Voltar'),('SELECT','Sair')],
@@ -997,7 +1208,7 @@ class LiveView(View):
             self.text(x+ww//2,446,key,'small',GOLD,align='center')
             x+=ww+5;self.text(x,446,label,'small',MUTED);x+=self.s.measure(label,'small')+15
         if m.critical:self.text(18,446,'Não desligue o console até terminar.','small',GOLD)
-        else:self.text(623,446,'v0.4','small',DIM,align='right')
+        else:self.text(623,446,'v0.5 RC','small',DIM,align='right')
 
 def run_demo(fullscreen):
     sdl=SDL(fullscreen=fullscreen);m=Model();v=View(sdl);start=time.monotonic()

@@ -93,7 +93,7 @@ class SDL:
     def event_keys(self):
         keys=[];buf=C.create_string_buffer(56)
         ky={1073741906:'UP',1073741905:'DOWN',1073741904:'LEFT',1073741903:'RIGHT',
-            13:'A',32:'A',27:'B',8:'B',ord('a'):'A',ord('b'):'B',ord('x'):'X',
+            13:'A',32:'A',27:'B',8:'B',ord('a'):'A',ord('b'):'B',ord('x'):'X',ord('y'):'Y',
             1073741912:'A',ord('s'):'START',9:'EXIT'}
         while self.s.SDL_PollEvent(buf):
             typ=struct.unpack_from('=I',buf.raw)[0]
@@ -102,7 +102,7 @@ class SDL:
                 sym=struct.unpack_from('=i',buf.raw,20)[0]
                 if sym in ky:keys.append(ky[sym])
         if self.j:
-            mapping={14:'UP',15:'DOWN',16:'LEFT',17:'RIGHT',0:'A',1:'B',2:'X',8:'EXIT',9:'START'}
+            mapping={14:'UP',15:'DOWN',16:'LEFT',17:'RIGHT',0:'A',1:'B',2:'X',3:'Y',8:'EXIT',9:'START'}
             self.s.SDL_JoystickUpdate()
             pressed={i for i in mapping if self.s.SDL_JoystickGetButton(self.j,i)}
             if pressed-self.previous:keys.append(mapping[min(pressed-self.previous)])

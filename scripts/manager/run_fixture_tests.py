@@ -17,6 +17,6 @@ names=["test_manager_integration.Fixture."+name for name in (
     "test_save_manager_all_actions",
     "test_result_waits_for_input_and_restore_navigation",
 )]
-suite=loader.loadTestsFromNames(names+["test_manager_saves","test_manager_system","test_manager_archive","test_manager_archive_ui"])
+suite=loader.loadTestsFromNames(names+["test_manager_saves","test_manager_system","test_manager_archive","test_manager_archive_ui","test_manager_v05"])
 result=unittest.TextTestRunner(verbosity=2).run(suite)
 raise SystemExit(not result.wasSuccessful())

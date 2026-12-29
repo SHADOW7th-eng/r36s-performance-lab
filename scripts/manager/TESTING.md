@@ -10,7 +10,7 @@ The 53-test selection (35 regression + 18 archive tests) is reproducible with `p
 
 Windows runner supplies a no-op `os.sync` only when unavailable, for synthetic filesystem fixtures. Linux uses native `os.sync`. The physical UI/runtime, controllers, Linux mount checks and actual storage synchronization are not proven by the synthetic Windows run. The Linux-only SDL renderer may be tested separately with the dummy driver. Never run the real-device entry point in a fixture.
 
-Physical observations on one Corvino DualSD R36S/ArkOS4Clone: copy/move, recoverable trash, restoration and permanent deletion worked; save copy and language/theme persistence observed. Save move and log export are not independently verified on physical hardware. No raw device logs are publicly distributed.
+Physical-device observations are not part of these fixture results. No raw device logs are publicly distributed.
 
 ## Previous source staging result
 
@@ -21,3 +21,15 @@ The test runner also includes 13 archive-backend tests and 5 actual UI navigatio
 
 ### Final v0.4 result
 53/53 synthetic tests passed in 24.211 s; the 18 new archive-focused tests also passed separately in 9.096 s. During one earlier run an existing log-export test exceeded its 8-second fixture timeout on a busy Windows machine; it passed independently and the subsequent combined run passed. The timeout/cleanup was increased only in the test harness, with no runtime change. This is not evidence of physical-console validation. Exact runtime changes and rollback constraints are in [PATCH.md](PATCH.md).
+
+## v0.5 RC — 2026-12-29
+
+- Full Linux Python 3.12 fixture run: `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -v`: 94/94 passed in 1.447 s. Of these, 77 pre-existing tests and 17 new cases. The selected portable runner includes the 17 new cases (one abrupt-process-exit test skips where fork is unavailable).
+- New coverage: direct-mode space reservation, source preservation, casefold conflicts, late name conflict, rollback of only newly created files, internal paths, durable journal and real abrupt isolated-process termination (`os._exit`), pending retry guard, malformed ZIP/TAR/GZIP, reserved metadata names, TF1 open-descriptor closure before write guard, read-only index, unknown library discovery and possible port classification, cancellation and bounded partial scan, 5,000-file fixture (0.129s cloud scan, no disk reads during filtering), controls through actual LiveModel, immediate language behavior, keyboard/cache, direct and default extraction.
+- 12 PNG captures were rendered with dummy SDL from actual native screens and reviewed at 640×480. This is an interface simulation, not a photograph or physical-device validation. Cloud timings DO NOT predict R36S performance.
+- Physical validation of v0.5 RC, direct extraction on actual cards and same-TF1 extraction is pending. These fixture results do not certify hardware operation.
+- Known gaps: RAR/7z/multipart are detected but cannot be extracted; unknown game libraries/Ports are searchable but not enabled for transfer/move/deletion. Focus and DualSD install/activate/deactivate are not implemented in Manager; read-only diagnostics only. Log view/export is present; import internal backend is not exposed in UI. No automatic old-script cleanup.
+
+- Selected runner: `python3 run_fixture_tests.py`: 70/70 passing (0.767s). On non-fork systems the abrupt exit test is skipped.
+- Independent stress matrix: `python3 stress_fixture.py` (Linux), 4/4 groups: 16 unsafe ZIP path/name combinations, five TAR special/link types, corrupted ZIP CRC in both extraction modes, 20,000-file synthetic dual-card search. Independently observed cloud scan 0.503s, median cached query 9.4ms, maximum 17.4ms, peak approximately 38 MiB RSS; not R36S timings. Nothing on physical cards was accessed.
+- Separate local updater verification (outside Manager runtime test count): eight safety groups and one exact-payload fixture, interrupted processes before backup, after backup and after promotion, journal validation, compile failure, wrong source rejection, backup identity and rollback. Actual installation on hardware still requires validation.
