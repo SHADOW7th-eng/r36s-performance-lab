@@ -2,7 +2,7 @@
 
 A practical embedded-Linux project for retro handheld storage management, repeatable diagnostics and reversible changes.
 
-[Leia em português](docs/README.pt-BR.md) · [Test protocol](docs/test-protocol.md)
+[Leia em português](docs/README.pt-BR.md) · [Incident register](docs/incidents.md) · [Test protocol](docs/test-protocol.md) · [Measurements](benchmarks/measurements.csv) · [December 28 checkpoint](docs/checkpoint-2026-12-28.md) · [DualSD and Focus status](docs/dualsd-focus.md)
 
 **Experimental source code, not a universal installer.** Back up both cards and your saves before any change. Hardware and firmware variants can behave differently. Software is provided as-is under the [MIT license](LICENSE).
 
@@ -18,14 +18,80 @@ A practical embedded-Linux project for retro handheld storage management, repeat
 - ZIP/TAR/TAR.GZ/TGZ extraction into a new folder or directly into a selected folder, without automatic overwrite. RAR/7z/multipart are detected but not extractable in this build.
 - Persistent transaction markers, logs, verification, and conservative interruption protection.
 
-The v0.6 RC passed **101/101 synthetic tests** plus an independent stress matrix. Physical validation of this candidate remains pending. Do not treat fixture timings as handheld benchmarks.
+The v0.6 RC passed **101/101 synthetic tests** plus an independent stress matrix. On 2026-12-29 the maintainer opened and tested this candidate on his own R36S V20 clone and reported no errors observed so far. Approved for public distribution as v0.6 RC, not universal compatibility or a stable guarantee. Independent hardware coverage and individual operation logs remain pending. Do not treat fixture timings as handheld benchmarks.
 
 ![Simulated v0.6 RC home](docs/images/manager-v06-en-home.png)
 
 [Simulated interface previews](docs/interface-preview.md)
+
+## Project history and engineering results
+
+## Objective
+
+Investigate storage, permissions, memory pressure, launch failures and controller problems on resource-constrained handheld hardware. Preserve the original boot configuration and game saves while improving repeatable performance.
+
+## Hardware and software observed
+
+| Component | Observed configuration |
+|---|---|
+| Device | R36S V20 clone |
+| OS | Factory ArkOS-based Linux 5.10 |
+| Usable system memory | 959,336 KiB (~937 MiB), from Linux memory metrics |
+| TF1 | Factory 64 GB microSD, operating system and ROM storage |
+| TF2 | 32 GB microSD with separate ROM storage |
+| Frontend | EmulationStation managed by systemd |
+| Swap | zram, 384 MiB configured logical capacity, lzo-rle |
+
+Device-specific limits and firmware variations matter. A result on this unit is not a guarantee for another R36S.
+
+## Engineering results
+
+| Workstream | Status | Evidence |
+|---|---|---|
+| Dual-SD library and write permissions | Verified | Both libraries mounted after reboot; save and OldBits access confirmed without a manual repair. |
+| Persistent zram | Verified | /dev/zram0 active after restart; 393,212 KiB SwapTotal. |
+| Manual game focus | Verified on one Battlefront session | Stopping EmulationStation freed about 174 MiB MemAvailable; stable 542-second session; no OOM kills; player exited normally and menu returned. |
+| Automatic focus | First-launch regression addressed | N64 and Battlefront launched on first attempt after the update; Battlefront test continued successfully. Broader stability remains unverified. |
+| Black | Open | Severe slowdowns after a specific section; port is also still marked early access upstream. |
+| Minetest/Luanti | Deferred | Extraction and UI input partially resolved; gameplay failed and the port was removed at the player's request. |
+| Nintendo 64 | Open | Majora's Mask plays; audio tuning pending. Isolated Pirry preflight blocked by stock RetroArch lacking Vulkan support. |
+| Corvino Manager | Hardware-tested candidate (v0.6 RC) | Bidirectional transfer, copy/move, trash/restore/permanent deletion, save copy and theme/language controls tested; save move and independent log export pending. |
+
+## Design
+
+```mermaid
+flowchart TD
+    A[EmulationStation] --> B[Launcher]
+    B --> C{Focus eligible?}
+    C -->|No| D[Original launcher]
+    C -->|Yes| E[Independent systemd service]
+    E --> F[Stop frontend]
+    F --> G[Run original game as normal user]
+    G --> H[Cleanup on exit]
+    H --> I[Restart frontend]
+```
+
+The focus design is intended to free memory without changing the game binary, forcing an overclock, restarting Linux or disabling essential services. The launch regression was addressed and tested on selected titles; neither the manual nor automatic results should be generalized.
+
+## Reproducibility and next steps
+
+1. Preserve the working dual-card mount and save permissions; keep rollback copies.
+2. Record a baseline, identify the exact launcher/core, and change one variable at a time.
+3. Compare available memory, swap use, OOM events, frame pacing, audio and clean exit.
+4. Validate save migration, independent log export and per-game audio latency.
+5. Evaluate a separate Vulkan-enabled RetroArch only if its compatibility is established; keep the existing working configuration.
+6. Document the tested Corvino Manager candidate, pending cases and reproducible benchmarks.
+
+See the [incident register](docs/incidents.md) for open issues and the [benchmark protocol](docs/test-protocol.md) for what counts as success.
 
 ## Design principles
 
 Preserve existing files, avoid implicit system changes, verify sources and targets, report failures clearly and keep rollback options. This source release does not install firmware, configure DualSD or activate Focus mode. Do not use real-device mode without confirming the exact environment and backups.
 
 No ROMs, game assets, BIOS, personal logs or third-party game binaries are distributed. Copyright (c) 2026 Shadow (ShadCorvino).
+
+## Support the project
+
+Corvino Manager is open source under MIT. If it helps you, optional donations are welcome via [GitHub Sponsors](https://github.com/sponsors/ShadCorvino). Donations are not required to use the code and do not guarantee support or future features.
+
+This is an AI-assisted engineering case study, documented from real device testing. Third-party projects retain their own licenses. Earlier terminal transfer tools remain in `scripts/transfer/`; consult the incident register before using them.
