@@ -4,6 +4,12 @@ Projeto de Linux embarcado voltado à gestão de armazenamento em portáteis ret
 
 **Código experimental, não é um instalador universal.** Faça backups dos cartões e dos saves antes de qualquer alteração. Variantes de hardware e firmware podem se comportar de maneira diferente. O software é fornecido no estado em que se encontra, conforme a [licença MIT](../LICENSE).
 
+## ⬇️ Baixe o Corvino Manager v0.6 RC
+
+[**Baixar atualizador (.sh)**](https://github.com/ShadCorvino/r36s-performance-lab/releases/download/v0.6-rc/CORVINO_Manager_Atualizar_v06.sh) · [Notas da versão](https://github.com/ShadCorvino/r36s-performance-lab/releases/tag/v0.6-rc) · [Código-fonte ZIP](https://github.com/ShadCorvino/r36s-performance-lab/archive/refs/tags/v0.6-rc.zip) · [**Tutorial de instalação e funções**](DOWNLOADS.md)
+
+**Apenas atualização de uma instalação v0.5 RC exata e compatível.** Não é uma instalação do zero. Confira o SHA-256 na release e os requisitos no tutorial.
+
 ## Corvino Manager v0.6 RC
 
 [Código-fonte e instruções](../scripts/manager/README.md) · [Extrator](../scripts/manager/ARCHIVES.md) · [Patch e rollback](../scripts/manager/PATCH.md) · [Validação](../scripts/manager/TESTING.md) · [Idiomas](../scripts/manager/IDIOMAS.md)
@@ -51,3 +57,7 @@ O objetivo não é prometer compatibilidade total. É registrar o que foi medido
 O código continua aberto e gratuito sob a licença MIT. Se quiser apoiar o desenvolvimento, [GitHub Sponsors](https://github.com/sponsors/ShadCorvino) aceita apoio voluntário. Não há cobrança obrigatória pelo software nem promessa de suporte individual.
 
 Projeto de engenharia assistido por IA com testes reais e registros reproduzíveis. Consulte também o [estado do DualSD e modo foco](dualsd-focus.md).
+
+## Feedback da comunidade
+
+[Envie sugestões, erros e resultados de testes](https://github.com/ShadCorvino/r36s-performance-lab/issues). Informe placa/modelo, firmware, versão e passos para reproduzir. Revise logs para remover dados pessoais e credenciais. A comunidade pode ajudar a definir as próximas melhorias sem promessa de prazo ou compatibilidade.
