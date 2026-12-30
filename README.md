@@ -90,6 +90,12 @@ The focus design is intended to free memory without changing the game binary, fo
 
 See the [incident register](docs/incidents.md) for open issues and the [benchmark protocol](docs/test-protocol.md) for what counts as success.
 
+## System tools research candidates
+
+[**Focus, DualSD and zram source and guides**](https://github.com/ShadCorvino/r36s-performance-lab/tree/system-tools-candidates/scripts/system-candidates) · [Source snapshot ZIP](https://github.com/ShadCorvino/r36s-performance-lab/archive/8749a158d8f8334f357d1ab8223b6f3436bcb111.zip)
+
+New independently reconstructed candidates, 56/56 synthetic tests. Read-only CLI; no automatic Focus, mount repair or persistent zram activation. Real device validation and recovery of the exact previous installers are still pending. They are kept on a separate research branch and do not change the Manager release.
+
 ## Design principles
 
 Preserve existing files, avoid implicit system changes, verify sources and targets, report failures clearly and keep rollback options. This source release does not install firmware, configure DualSD or activate Focus mode. Do not use real-device mode without confirming the exact environment and backups.
