@@ -16,7 +16,7 @@ Projeto de Linux embarcado voltado à gestão de armazenamento em portáteis ret
 - ZIP/TAR/TAR.GZ/TGZ: extrair em pasta nova ou diretamente no destino, sem sobrescrita automática. RAR/7z/multipart são identificados, mas não extraídos nesta versão.
 - Logs, verificação, marcadores persistentes e proteção conservadora contra interrupções.
 
-**101/101 testes sintéticos aprovados**, além de uma matriz independente de stress. A validação física do v0.6 RC permanece pendente. Resultados de simulação não garantem desempenho no console.
+**101/101 testes sintéticos aprovados**, além de uma matriz independente de stress. Em 29/12/2026, o mantenedor abriu e testou o candidato no próprio R36S clone V20 e relatou não ter observado erros até então. A publicação do v0.6 RC foi autorizada; a validação independente em outros aparelhos e a confirmação individual de operações por logs continuam pendentes. Resultados de simulação não garantem desempenho no console.
 
 ![Menu inicial simulado v0.6 RC](images/manager-v06-pt-home.png)
 
@@ -25,3 +25,29 @@ Projeto de Linux embarcado voltado à gestão de armazenamento em portáteis ret
 A publicação contém código, testes e documentação. Não distribui ROMs, dados de jogos, BIOS ou logs pessoais; não instala firmware, configura DualSD nem ativa o modo Foco. Preserve os backups e valide seu ambiente antes de usar o modo real.
 
 Copyright (c) 2026 Shadow (ShadCorvino).
+
+## Resultados confirmados
+
+- **Dual-SD permanente:** as bibliotecas dos dois cartões aparecem após reiniciar. O TF2 passou a ser montado com permissões adequadas ao usuário do sistema, e a gravação de saves e o OldBits funcionaram sem reparo manual.
+- **zram persistente:** dispositivo de swap comprimida de 384 MiB, confirmado ativo após reiniciar. O tamanho lógico da swap não equivale a 384 MiB de RAM física extra.
+- **Foco manual:** em uma sessão de Star Wars: Battlefront, interromper somente o frontend EmulationStation aumentou a memória disponível em cerca de 174 MiB. O jogo permaneceu jogável durante 542 segundos, sem OOM kill, e retornou ao menu quando o jogador encerrou a sessão.
+
+- **Foco automático:** após corrigir a regressão de primeira execução, o usuário confirmou abertura de primeira no N64 e Battlefront. Ainda não é garantia de desempenho universal.
+- **Corvino Manager:** cópia/movimentação nos dois sentidos, lixeira, restauração, exclusão definitiva, interface com idiomas/temas e uma cópia de save foram testados. Exportação de logs e movimentação de saves ainda precisam de comprovação independente por logs.
+
+## Pendências
+
+1. **Foco automático:** verificar estabilidade em sessões mais longas e em outros títulos, sem generalizar o resultado de Battlefront.
+2. **Black:** lentidão forte em uma parte do jogo. Verificar modo foco, RAM, áudio, GPU e temperatura; o port está em acesso antecipado e pode ter limitações próprias.
+3. **Minetest/Luanti:** retirado após testes de gameplay malsucedidos; uma alternativa mais leve poderá ser investigada.
+4. **N64:** corrigir desempenho, áudio e compatibilidade por jogo nos dois cartões, priorizando Rogue Squadron, Battle for Naboo, Shadows of the Empire e preservando Majora's Mask. O teste isolado do Pirry foi interrompido porque RetroArch ARM64 instalado não oferece suporte a Vulkan.
+
+O objetivo não é prometer compatibilidade total. É registrar o que foi medido, preservar as configurações que funcionam e validar cada alteração antes de publicar uma versão estável.
+
+[Marco de engenharia de 28/12](checkpoint-2026-12-28.md) · [Registro técnico de incidentes](incidents.md) · [Protocolo de testes](test-protocol.md)
+
+## Apoie o projeto
+
+O código continua aberto e gratuito sob a licença MIT. Se quiser apoiar o desenvolvimento, [GitHub Sponsors](https://github.com/sponsors/ShadCorvino) aceita apoio voluntário. Não há cobrança obrigatória pelo software nem promessa de suporte individual.
+
+Projeto de engenharia assistido por IA com testes reais e registros reproduzíveis. Consulte também o [estado do DualSD e modo foco](dualsd-focus.md).
