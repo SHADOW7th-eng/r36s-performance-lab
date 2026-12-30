@@ -52,6 +52,12 @@ O objetivo não é prometer compatibilidade total. É registrar o que foi medido
 
 [Marco de engenharia de 28/12](checkpoint-2026-12-28.md) · [Registro técnico de incidentes](incidents.md) · [Protocolo de testes](test-protocol.md)
 
+## Candidatos de ferramentas do sistema
+
+[**Foco, DualSD e zram: fontes e guias**](https://github.com/ShadCorvino/r36s-performance-lab/tree/system-tools-candidates/scripts/system-candidates) · [Baixar ZIP dos fontes](https://github.com/ShadCorvino/r36s-performance-lab/archive/8749a158d8f8334f357d1ab8223b6f3436bcb111.zip)
+
+Reconstruções novas, com 56/56 testes sintéticos aprovados. Entradas públicas somente leitura; não são os instaladores originais e não ativam automaticamente Foco, DualSD ou zram. Validação física e recuperação dos scripts anteriores ainda pendentes. Mantidos em uma branch separada, sem alterar o Manager.
+
 ## Apoie o projeto
 
 O código continua aberto e gratuito sob a licença MIT. Se quiser apoiar o desenvolvimento, [GitHub Sponsors](https://github.com/sponsors/ShadCorvino) aceita apoio voluntário. Não há cobrança obrigatória pelo software nem promessa de suporte individual.
