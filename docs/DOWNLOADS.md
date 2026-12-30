@@ -4,6 +4,11 @@
 
 ## Português
 
+### Candidatos de pesquisa adicionais / Additional research candidates
+
+[**Foco, DualSD e zram — código e guias PT/EN**](https://github.com/ShadCorvino/r36s-performance-lab/tree/system-tools-candidates/scripts/system-candidates) · [Source snapshot ZIP](https://github.com/ShadCorvino/r36s-performance-lab/archive/8749a158d8f8334f357d1ab8223b6f3436bcb111.zip). 56/56 testes sintéticos; novos candidatos somente leitura, sem instalador/ativação real. Não substituem os scripts anteriores. New read-only candidates, not the original hardware-tested installers. Real hardware activation remains blocked pending review.
+
+
 [⬇️ Baixar atualizador v0.6 RC](https://github.com/ShadCorvino/r36s-performance-lab/releases/download/v0.6-rc/CORVINO_Manager_Atualizar_v06.sh) · [Release e notas](https://github.com/ShadCorvino/r36s-performance-lab/releases/tag/v0.6-rc) · [Baixar código-fonte ZIP](https://github.com/ShadCorvino/r36s-performance-lab/archive/refs/tags/v0.6-rc.zip)
 
 > **Atenção:** o atualizador é apenas para a instalação Corvino v0.5 RC exata no layout DualSD testado. Não é firmware, não instala o Corvino do zero e não permite adaptar partições automaticamente. Faça backup integral e verificado dos cartões e saves antes de usar. Se você tem outro modelo ou não sabe sua configuração, use somente a prévia simulada.
