@@ -1,0 +1,35 @@
+test_all_real_cli_modes_blocked (__main__.Test.test_all_real_cli_modes_blocked) ... STOP: Real mode disabled: reference hardware profile and recovery validation pending
+STOP: Real mode disabled: reference hardware profile and recovery validation pending
+STOP: Real mode disabled: reference hardware profile and recovery validation pending
+STOP: Real mode disabled: reference hardware profile and recovery validation pending
+ok
+test_default_preflight_only (__main__.Test.test_default_preflight_only) ... ok
+test_failed_game_restores (__main__.Test.test_failed_game_restores) ... {}
+GAME_RC=134
+FRONTEND_RESTORED
+ok
+test_front_refuses_to_stop (__main__.Test.test_front_refuses_to_stop) ... FRONTEND_RESTORED
+ok
+test_game_path_stale (__main__.Test.test_game_path_stale) ... FRONTEND_RESTORED
+ok
+test_hook_missing_does_not_stop (__main__.Test.test_hook_missing_does_not_stop) ... ok
+test_real_game_command_normal_user (__main__.Test.test_real_game_command_normal_user) ... ok
+test_recovery_identity_changed (__main__.Test.test_recovery_identity_changed) ... ok
+test_recovery_without_marker_no_start (__main__.Test.test_recovery_without_marker_no_start) ... ok
+test_restore_failure_preserves_marker (__main__.Test.test_restore_failure_preserves_marker) ... ok
+test_signal_simulated_restore (__main__.Test.test_signal_simulated_restore) ... FRONTEND_RESTORED
+ok
+test_success_and_restore (__main__.Test.test_success_and_restore) ... GAME_RC=0
+FRONTEND_RESTORED
+ok
+test_transient_unit_command_mock (__main__.Test.test_transient_unit_command_mock) ... ok
+test_wrong_confirmation (__main__.Test.test_wrong_confirmation) ... STOP: Real mode disabled: reference hardware profile and recovery validation pending
+ok
+test_wrong_environment (__main__.Test.test_wrong_environment) ... STOP: Wrong card
+ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.182s
+
+OK
+Transient unit requested; inspect journal for GAME_RC and FRONTEND_RESTORED.
