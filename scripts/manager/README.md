@@ -45,7 +45,7 @@ No novo menu, escolha **Nova pasta (recomendado)** ou **Extrair aqui**. A nova p
 
 ### Interface e idiomas
 
-Menu esquerdo: Copiar, Mover, Excluir (vermelho), Restaurar, Extrair arquivos. À direita: Gerenciar saves, Configurações e Buscar arquivos. Cores por tema, destaque do foco e atribuição textual ao projeto. Sem integração de doações.
+Menu esquerdo: Copiar, Mover, Excluir (vermelho), Restaurar, Extrair arquivos. À direita: Gerenciar saves, Configurações e Buscar arquivos. Cores por tema, destaque do foco e atribuição textual ao projeto. Apoio voluntário pelo [GitHub Sponsors](https://github.com/sponsors/ShadCorvino); sem integração de pagamentos no aplicativo.
 
 Idiomas: Português (pt), English (en), Español (es), Italiano (it), Русский (ru), Français (fr), Tiếng Việt (vi). Alteração imediata e persistente por escolha explícita. Teclado russo cirílico/latino; busca insensível a maiúsculas e acentos, inclusive Đ/đ. Consulte [IDIOMAS.md](IDIOMAS.md).
 
@@ -55,7 +55,7 @@ No menu inicial, escolha Buscar arquivos. Filtre cartão, tipo (jogo, save, comp
 
 ### Validação e limitações
 
-101/101 testes sintéticos aprovados: 94 anteriores e 7 novos. **O v0.6 RC ainda exige validação física independente, inclusive extração direta, movimentação de saves e exportação de logs.** Não se declara suporte universal. Uma simulação bem-sucedida não garante proteção contra perda abrupta de energia, falhas de mídia ou alterações concorrentes. Consulte [TESTING.md](TESTING.md).
+101/101 testes sintéticos aprovados: 94 anteriores e 7 novos. **Em 29/12/2026, o mantenedor abriu e testou o v0.6 RC no próprio R36S clone V20 e relatou não ter observado erros até então, autorizando a publicação. Ainda exige validação física independente e evidência por operação, inclusive extração direta, movimentação de saves e exportação de logs.** Não se declara suporte universal. Uma simulação bem-sucedida não garante proteção contra perda abrupta de energia, falhas de mídia ou alterações concorrentes. Consulte [TESTING.md](TESTING.md).
 
 O autor não fornece garantia de funcionamento em outros consoles. Faça backups, leia todos os avisos e use por sua conta e risco, nos limites da licença MIT e de direitos legais aplicáveis. O programa não contém nem concede direitos sobre jogos.
 
@@ -68,7 +68,7 @@ A enters/selects/continues; X quickly continues the marked selection, without by
 
 ### Localization and feedback
 
-See [IDIOMAS.md](IDIOMAS.md) for seven locale codes, native names, keyboard layouts and accent-insensitive search. Five color-accented actions on the left and compact save/settings/search on the right. A / left-right cycle search filters; Y explicitly scans for new platforms. Project attribution is text only, with no donation payment integration.
+See [IDIOMAS.md](IDIOMAS.md) for seven locale codes, native names, keyboard layouts and accent-insensitive search. Five color-accented actions on the left and compact save/settings/search on the right. A / left-right cycle search filters; Y explicitly scans for new platforms. Project attribution is text only; optional support via [GitHub Sponsors](https://github.com/sponsors/ShadCorvino), with no in-app donation payment integration.
 
 ### Safe setup
 Linux, Python 3 and SDL2 are required at runtime; Pillow/DejaVu are build-only. Run `python3 manager_native.py` for the safe simulated preview (legacy demonstration screens). For the integrated synthetic test renderer: `SDL_VIDEODRIVER=dummy python3 render_fixture.py`.
@@ -78,6 +78,6 @@ The real mode is opt-in and guarded by both `--real --allow-writes`. It is inten
 Settings are written only after explicit selection to `TF2/ports/Corvino/logs/manager-settings.json`. Logs remain local; confirmed exports are copied to `TF2/ports/Corvino/logs/exports/<id>/`, preserving originals. No log content is executed. Do not remove a card or power off during critical writes.
 
 ### Verified scope
-101/101 synthetic tests passed: 94 prior tests and 7 new cases. **v0.6 RC has not been independently validated on physical hardware.** See [TESTING.md](TESTING.md). Power failures, unstable storage and concurrent changes remain risks.
+101/101 synthetic tests passed: 94 prior tests and 7 new cases. **On 2026-12-29 the maintainer opened and tested v0.6 RC on his own R36S V20 clone and reported no errors observed so far, approving publication. Independent physical validation and operation-specific evidence remain pending.** See [TESTING.md](TESTING.md). Power failures, unstable storage and concurrent changes remain risks.
 
 Original raven emblem and project code: MIT. The pre-rendered glyph atlas is derived from DejaVu under its separate license ([assets/FONT-LICENSE.txt](assets/FONT-LICENSE.txt)). No games, BIOS, proprietary assets, third-party executable binaries or raw device logs are distributed.
