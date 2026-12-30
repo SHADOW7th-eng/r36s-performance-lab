@@ -6,6 +6,12 @@ A practical embedded-Linux project for retro handheld storage management, repeat
 
 **Experimental source code, not a universal installer.** Back up both cards and your saves before any change. Hardware and firmware variants can behave differently. Software is provided as-is under the [MIT license](LICENSE).
 
+## ⬇️ Download Corvino Manager v0.6 RC
+
+[**Download updater (.sh)**](https://github.com/ShadCorvino/r36s-performance-lab/releases/download/v0.6-rc/CORVINO_Manager_Atualizar_v06.sh) · [Release notes](https://github.com/ShadCorvino/r36s-performance-lab/releases/tag/v0.6-rc) · [Source code ZIP](https://github.com/ShadCorvino/r36s-performance-lab/archive/refs/tags/v0.6-rc.zip) · [**Installation guide / Guia de instalação**](docs/DOWNLOADS.md)
+
+**Update only for an exact compatible v0.5 RC installation; not a fresh-install package.** The GitHub release verifies the updater SHA-256. See the guide for each tool's purpose, prerequisites and safety limits.
+
 ## Corvino Manager v0.6 RC
 
 [Manager source and usage](scripts/manager/README.md) · [Archive features](scripts/manager/ARCHIVES.md) · [Patch/rollback](scripts/manager/PATCH.md) · [Testing](scripts/manager/TESTING.md) · [Languages](scripts/manager/IDIOMAS.md)
@@ -95,3 +101,7 @@ No ROMs, game assets, BIOS, personal logs or third-party game binaries are distr
 Corvino Manager is open source under MIT. If it helps you, optional donations are welcome via [GitHub Sponsors](https://github.com/sponsors/ShadCorvino). Donations are not required to use the code and do not guarantee support or future features.
 
 This is an AI-assisted engineering case study, documented from real device testing. Third-party projects retain their own licenses. Earlier terminal transfer tools remain in `scripts/transfer/`; consult the incident register before using them.
+
+## Community feedback
+
+[Report a bug or suggest an improvement](https://github.com/ShadCorvino/r36s-performance-lab/issues). Include board/model, firmware, version, reproducible steps and sanitized logs. Development welcomes community feedback and translations, without guaranteeing compatibility, individual support or deadlines.
