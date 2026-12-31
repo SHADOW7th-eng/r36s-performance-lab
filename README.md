@@ -2,6 +2,8 @@
 
 A practical embedded-Linux project for retro handheld storage management, repeatable diagnostics and reversible changes.
 
+**This is Brazil! 🇧🇷💪**
+
 [Leia em português](docs/README.pt-BR.md) · [Incident register](docs/incidents.md) · [Test protocol](docs/test-protocol.md) · [Measurements](benchmarks/measurements.csv) · [December 28 checkpoint](docs/checkpoint-2026-12-28.md) · [DualSD and Focus status](docs/dualsd-focus.md)
 
 **Experimental source code, not a universal installer.** Back up both cards and your saves before any change. Hardware and firmware variants can behave differently. Software is provided as-is under the [MIT license](LICENSE).
