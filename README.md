@@ -8,6 +8,19 @@ A practical embedded-Linux project for retro handheld storage management, repeat
 
 **Experimental source code, not a universal installer.** Back up both cards and your saves before any change. Hardware and firmware variants can behave differently. Software is provided as-is under the [MIT license](LICENSE).
 
+## 🐦‍⬛ Coming soon: Corvino Advanced Hub
+
+A new offline game-library frontend for the R36S is in active development. The experimental prototype has been tested on the maintainer's own device, with GTA San Andreas reaching gameplay. The next development build targets:
+
+- A unified TF1/TF2 library with cover carousel, console categories, search and controller-friendly filters.
+- Local artwork and synopsis discovery, archive detection and integration with Corvino Manager.
+- Safer game launching using validated firmware emulator configurations, and return to the selected game when it exits.
+- Reversible performance tuning, disposable caches, diagnostics and an original Corvino opening animation.
+
+**Status:** private hardware testing; no public package or release date yet. Compatibility and performance are not guaranteed for all games or firmware variants. No game assets, ROMs, BIOS or proprietary game binaries will be distributed.
+
+**Em breve:** Corvino Advanced Hub, uma biblioteca offline unificada com carrossel de capas, categorias por console, busca, integração com o Manager e diagnósticos de desempenho. Ainda em testes no hardware; lançamento público somente depois da validação. Sugestões da comunidade são bem-vindas!
+
 ## ⬇️ Download Corvino Manager v0.6 RC
 
 [**Download updater (.sh)**](https://github.com/ShadCorvino/r36s-performance-lab/releases/download/v0.6-rc/CORVINO_Manager_Atualizar_v06.sh) · [Release notes](https://github.com/ShadCorvino/r36s-performance-lab/releases/tag/v0.6-rc) · [Source code ZIP](https://github.com/ShadCorvino/r36s-performance-lab/archive/refs/tags/v0.6-rc.zip) · [**Installation guide / Guia de instalação**](docs/DOWNLOADS.md)
