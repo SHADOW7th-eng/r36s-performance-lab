@@ -4,6 +4,17 @@ Projeto de Linux embarcado voltado à gestão de armazenamento em portáteis ret
 
 **Código experimental, não é um instalador universal.** Faça backups dos cartões e dos saves antes de qualquer alteração. Variantes de hardware e firmware podem se comportar de maneira diferente. O software é fornecido no estado em que se encontra, conforme a [licença MIT](../LICENSE).
 
+## 🐦‍⬛ Em breve: Corvino Advanced Hub
+
+Um novo frontend offline para o R36S, em desenvolvimento ativo. O protótipo experimental já foi aberto no console do mantenedor, e GTA San Andreas chegou à jogabilidade. A próxima revisão traz:
+
+- Biblioteca unificada do TF1 e TF2, carrossel de capas, categorias por console e busca por nome.
+- Aproveitamento de capas e sinopses locais, detecção de arquivos compactados e integração com o Corvino Manager.
+- Abertura de jogos por configurações de emuladores validadas e retorno ao jogo selecionado ao fechar.
+- Cache descartável, ajustes reversíveis de desempenho, diagnóstico e uma abertura original Corvino.
+
+**Status:** testes privados no hardware; ainda sem pacote público ou data de lançamento. Nem todos os jogos, emuladores e firmwares estão validados. Não serão distribuídos ROMs, BIOS, dados de jogos ou binários proprietários. Feedback da comunidade é bem-vindo!
+
 ## ⬇️ Baixe o Corvino Manager v0.6 RC
 
 [**Baixar atualizador (.sh)**](https://github.com/ShadCorvino/r36s-performance-lab/releases/download/v0.6-rc/CORVINO_Manager_Atualizar_v06.sh) · [Notas da versão](https://github.com/ShadCorvino/r36s-performance-lab/releases/tag/v0.6-rc) · [Código-fonte ZIP](https://github.com/ShadCorvino/r36s-performance-lab/archive/refs/tags/v0.6-rc.zip) · [**Tutorial de instalação e funções**](DOWNLOADS.md)
